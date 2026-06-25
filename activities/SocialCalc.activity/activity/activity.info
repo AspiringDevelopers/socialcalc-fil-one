@@ -1,0 +1,6 @@
+[Activity]
+name = SocialCalc
+activity_version = 1
+bundle_id = com.socialtext.SocialCalcActivity
+exec = sugar-activity-web
+icon = activity-icon

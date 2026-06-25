@@ -1,0 +1,29 @@
+#main-toolbar #activity-button {
+  background-image: url(../activity/activity-icon.svg);
+}
+
+body {
+	height: 100vh;
+	margin: 0;
+	overflow: hidden;
+}
+
+#canvas {
+	position: absolute;
+	top: 55px;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	overflow: hidden;
+}
+
+#tableeditor {
+	height: 100%;
+}
+
+#msg {
+	position: absolute;
+	bottom: 0;
+	left: 0;
+	right: 0;
+}
