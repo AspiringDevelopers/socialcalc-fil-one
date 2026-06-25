@@ -3153,7 +3153,7 @@ SocialCalc.InputEcho = function(editor) {
    this.functionbox = null; // function chooser dialog
 
    this.container = document.createElement("div");
-   SocialCalc.setStyles(this.container, "display:none;position:absolute;zIndex:10;");
+   SocialCalc.setStyles(this.container, "display:none;position:fixed;zIndex:1000;");
 
    this.main = document.createElement("div");
    if (scc.defaultInputEchoClass) this.main.className = scc.defaultInputEchoClass;
@@ -3173,7 +3173,7 @@ SocialCalc.InputEcho = function(editor) {
                   MouseUp: SocialCalc.DragFunctionPosition,
                   Disabled: null, positionobj: this.container});
 
-   editor.toplevel.appendChild(this.container);
+   document.body.appendChild(this.container);
 
    }
 
@@ -3183,6 +3183,17 @@ SocialCalc.InputEcho.prototype.ShowInputEcho = function(show) {return SocialCalc
 SocialCalc.InputEcho.prototype.SetText = function(str) {return SocialCalc.SetInputEchoText(this, str);};
 
 // Functions:
+
+SocialCalc.PositionInputEchoAtCell = function(inputecho, cell) {
+
+   if (!cell || !cell.element) return;
+
+   var rect = cell.element.getBoundingClientRect();
+   inputecho.container.style.position = "fixed";
+   inputecho.container.style.left = (Math.round(rect.left) - 1) + "px";
+   inputecho.container.style.top = (Math.round(rect.top) - 1) + "px";
+
+   };
 
 SocialCalc.ShowInputEcho = function(inputecho, show) {
 
@@ -3194,9 +3205,7 @@ SocialCalc.ShowInputEcho = function(inputecho, show) {
    if (show) {
       cell=SocialCalc.GetEditorCellElement(editor, editor.ecell.row, editor.ecell.col);
       if (cell) {
-         position = SocialCalc.GetElementPosition(cell.element);
-         inputecho.container.style.left = (position.left-1)+"px";
-         inputecho.container.style.top = (position.top-1)+"px";
+         SocialCalc.PositionInputEchoAtCell(inputecho, cell);
          }
       inputecho.container.style.display = "block";
       if (inputecho.interval) window.clearInterval(inputecho.interval); // just in case
@@ -3247,6 +3256,11 @@ SocialCalc.InputEchoHeartbeat = function() {
 
    var editor = SocialCalc.Keyboard.focusTable; // get TableEditor doing keyboard stuff
    if (!editor) return true; // we're not handling it -- let browser do default
+
+   var cell = SocialCalc.GetEditorCellElement(editor, editor.ecell.row, editor.ecell.col);
+   if (cell && editor.inputEcho.container.style.display === "block") {
+      SocialCalc.PositionInputEchoAtCell(editor.inputEcho, cell);
+      }
 
    editor.inputEcho.SetText(editor.inputBox.GetText()+"_");
 

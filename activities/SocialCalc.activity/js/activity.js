@@ -67,10 +67,17 @@ define(["sugar-web/activity/activity", "sugar-web/env"], function (activity, env
 	requirejs(["domReady!"], function () {
 		activity.setup();
 
-		if (window.spreadsheet) {
+		var onReady = function () {
+			if (window.spreadsheet) {
+				window.spreadsheet.DoOnResize();
+			}
 			setupJournal();
+		};
+
+		if (window.spreadsheet) {
+			onReady();
 		} else {
-			window.addEventListener("socialcalc-ready", setupJournal, { once: true });
+			window.addEventListener("socialcalc-ready", onReady, { once: true });
 		}
 	});
 
