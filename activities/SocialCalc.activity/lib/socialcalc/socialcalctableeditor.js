@@ -723,6 +723,16 @@ SocialCalc.EditorRenderSheet = function(editor) {
 
 SocialCalc.EditorScheduleSheetCommands = function(editor, cmdstr, ignorebusy) {
 
+   switch (cmdstr) {
+      case "undo":
+         editor.SheetUndo();
+         return;
+
+      case "redo":
+         editor.SheetRedo();
+         return;
+      }
+
    if (editor.state!="start" && !ignorebusy) { // ignore commands if editing a cell
       return;
       }
@@ -736,14 +746,6 @@ SocialCalc.EditorScheduleSheetCommands = function(editor, cmdstr, ignorebusy) {
       case "recalc":
       case "redisplay":
          editor.context.sheetobj.ScheduleSheetCommands(cmdstr, false);
-         break;
-
-      case "undo":
-         editor.SheetUndo();
-         break;
-
-      case "redo":
-         editor.SheetRedo();
          break;
 
       default:
@@ -1648,14 +1650,19 @@ SocialCalc.EditorProcessKey = function(editor, ch, e) {
             editor.inputBox.ShowInputBox(false);
             editor.state = "start";
             if (ch != "[esc]") {
+               var openNextCell = false;
                editor.EditorSaveEdit();
                if (editor.ecell.coord != wval.ecoord) {
                   editor.MoveECell(wval.ecoord);
                   }
-               if (ch=="[enter]") ch = "[adown]";
-               if (ch=="[tab]") ch = e.shiftKey ? "[aleft]" : "[aright]";
+               if (ch=="[enter]") { ch = "[adown]"; openNextCell = true; }
+               if (ch=="[tab]") { ch = e.shiftKey ? "[aleft]" : "[aright]"; openNextCell = true; }
                if (ch.substr(0,2)=="[a") {
                   editor.MoveECellWithKey(ch);
+                  }
+               SocialCalc.KeyboardFocus();
+               if (openNextCell) {
+                  SocialCalc.EditorOpenCellEdit(editor);
                   }
                }
             else {
@@ -1690,14 +1697,19 @@ SocialCalc.EditorProcessKey = function(editor, ch, e) {
                editor.inputBox.DisplayCellContents();
                }
             else {
+               var openNextCell = false;
                editor.EditorSaveEdit();
                if (editor.ecell.coord != wval.ecoord) {
                   editor.MoveECell(wval.ecoord);
                   }
-               if (ch=="[enter]") ch = "[adown]";
-               if (ch=="[tab]") ch = e.shiftKey ? "[aleft]" : "[aright]";
+               if (ch=="[enter]") { ch = "[adown]"; openNextCell = true; }
+               if (ch=="[tab]") { ch = e.shiftKey ? "[aleft]" : "[aright]"; openNextCell = true; }
                if (ch.substr(0,2)=="[a") {
                   editor.MoveECellWithKey(ch);
+                  }
+               SocialCalc.KeyboardFocus();
+               if (openNextCell) {
+                  SocialCalc.EditorOpenCellEdit(editor);
                   }
                }
             break;

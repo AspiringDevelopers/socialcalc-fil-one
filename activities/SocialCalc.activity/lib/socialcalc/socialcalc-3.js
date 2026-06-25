@@ -326,9 +326,9 @@ SocialCalc.Sheet.prototype.DecodeSheetAttributes = function(attribs) {return Soc
 //2. In case it gives error, then might be req to place a condn while calling the original ScheduleSheetCommands fn whether  a true or a false is to be sent
 //
 //3. In case it gives error, might be req to pass an argument notSendOverMesh from all the fns calling it from the browser with the value false
-try {SocialCalc.Sheet.prototype.ScheduleSheetCommands = function(cmd, saveundo, notSendOverMesh) {try {return SocialCalc.ScheduleSheetCommands(this, cmd, saveundo,notSendOverMesh);}catch(err){window.XO.errorMessage='here lies the problem'+err;alert('here lies the problem'+err);}}; }//end of try
+try {SocialCalc.Sheet.prototype.ScheduleSheetCommands = function(cmd, saveundo, notSendOverMesh) {try {return SocialCalc.ScheduleSheetCommands(this, cmd, saveundo,notSendOverMesh);}catch(err){if (window.XO) window.XO.errorMessage='here lies the problem'+err; console.error('SocialCalc ScheduleSheetCommands error:', err);}}; }//end of try
 catch(err)
-{alert('here lies the problem'+err)}SocialCalc.Sheet.prototype.SheetUndo = function() {return SocialCalc.SheetUndo(this);};
+{console.error('SocialCalc ScheduleSheetCommands setup error:', err)}SocialCalc.Sheet.prototype.SheetUndo = function() {return SocialCalc.SheetUndo(this);};
 SocialCalc.Sheet.prototype.SheetRedo = function() {return SocialCalc.SheetRedo(this);};
 SocialCalc.Sheet.prototype.CreateAuditString = function() {return SocialCalc.CreateAuditString(this);};
 SocialCalc.Sheet.prototype.GetStyleNum = function(atype, style) {return SocialCalc.GetStyleNum(this, atype, style);};
@@ -1610,7 +1610,7 @@ SocialCalc.SheetCommandInfo = { // only one of these
 SocialCalc.ScheduleSheetCommands = function(sheet, cmdstr, saveundo, notSendOverMesh) {
 
    if (notSendOverMesh!=true) 
-   { if (window.XO.flagShared==true)  //it checks whether the activity is shared till now or not
+   { if (window.XO && window.XO.flagShared==true)  //it checks whether the activity is shared till now or not
      {  
         if (saveundo==true)       //to transfer the saveundo thing to the other xo
           {var saveundostring='true'}
@@ -1622,7 +1622,7 @@ SocialCalc.ScheduleSheetCommands = function(sheet, cmdstr, saveundo, notSendOver
      }//end of smaller if
    }//end of if
    
-   if (notSendOverMesh==true)
+   if (notSendOverMesh==true && window.XO)
    {
        window.XO.errorMessage=window.XO.errorMessage+'   reaching in the schedule command thing'
    }//end of if
@@ -1650,7 +1650,7 @@ try {
    }//end of if
    }
    catch(err)
-   {window.XO.errorMessage=window.XO.errorMessage+'   error is in schedule command'+err}
+   {if (window.XO) window.XO.errorMessage=window.XO.errorMessage+'   error is in schedule command'+err}
 
    }
    

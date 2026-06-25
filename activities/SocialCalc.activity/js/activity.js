@@ -7,6 +7,22 @@ define(["sugar-web/activity/activity", "sugar-web/env"], function (activity, env
 		return src;
 	};
 
+	var commitPendingEdit = function () {
+		var spreadsheet = window.spreadsheet;
+		if (!spreadsheet || !spreadsheet.editor) {
+			return;
+		}
+		var editor = spreadsheet.editor;
+		if (editor.state !== "start" && editor.inputBox) {
+			editor.EditorSaveEdit(editor.inputBox.text);
+			if (editor.inputEcho) {
+				editor.inputEcho.ShowInputEcho(false);
+			}
+			editor.state = "start";
+		}
+		SocialCalc.Keyboard.passThru = null;
+	};
+
 	var loadSpreadsheet = function (savestr) {
 		var spreadsheet = window.spreadsheet;
 		if (!spreadsheet || !savestr) {
@@ -36,31 +52,50 @@ define(["sugar-web/activity/activity", "sugar-web/env"], function (activity, env
 		if (!window.spreadsheet) {
 			return "";
 		}
+		commitPendingEdit();
 		return window.spreadsheet.CreateSpreadsheetSave();
 	};
 
 	var setupJournal = function () {
 		var datastore = activity.getDatastoreObject();
+		var journalLoaded = false;
+
+		var persistToJournal = function (callback) {
+			var data = saveSpreadsheet();
+			if (data) {
+				datastore.setDataAsText(data);
+			}
+			datastore.save(function (error) {
+				if (callback) {
+					callback(error);
+				}
+			});
+		};
 
 		env.getEnvironment(function (err, environment) {
 			if (environment && environment.objectId) {
 				datastore.loadAsText(function (error, metadata, data) {
-					if (error === null && data != null && data.length > 0) {
+					if (error === null && data != null && data.length > 0 && !journalLoaded) {
+						journalLoaded = true;
 						loadSpreadsheet(data);
 					}
 				});
 			}
 		});
 
-		document.getElementById("stop-button").addEventListener("click", function () {
-			datastore.setDataAsText(saveSpreadsheet());
-			datastore.save(function (error) {
+		window.addEventListener("activityStop", function (e) {
+			e.preventDefault();
+			persistToJournal(function (error) {
 				if (error === null) {
-					console.log("SocialCalc journal save done.");
+					activity.close(function () {});
 				} else {
 					console.log("SocialCalc journal save failed.", error);
 				}
 			});
+		});
+
+		window.addEventListener("activityPause", function () {
+			persistToJournal(function () {});
 		});
 	};
 

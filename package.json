@@ -9,7 +9,6 @@
 	"dependencies": {
 		"axios": "^1.15.0",
 		"core-js": "^3.8.3",
-		"electron": "^42.5.0",
 		"js-ini": "^1.6.0",
 		"tmp": "~0.1.0",
 		"vue": "^3.2.13",
@@ -18,6 +17,7 @@
 	"scripts": {
 		"start": "electron .",
 		"dist": "electron-builder -mw",
+		"dist:win": "electron-builder -w",
 		"test:unit": "vue-cli-service test:unit",
 		"test:coverage": "vue-cli-service test:unit --coverage",
 		"lint": "vue-cli-service lint",
@@ -35,6 +35,7 @@
 		"@vue/vue3-jest": "^27.0.0-alpha.1",
 		"babel-jest": "^27.0.6",
 		"canvas": "^2.10.1",
+		"electron": "^42.5.0",
 		"electron-builder": "^26.15.3",
 		"eslint": "^7.32.0",
 		"eslint-plugin-vue": "^8.0.3",
@@ -86,7 +87,7 @@
 		"appId": "org.olpc-france.sugarizer",
 		"copyright": "Copyright © 2013-2024, Lionel Laské, Sugar Labs Inc. and Contributors",
 		"productName": "Sugarizer",
-		"electronVersion": "22.3.1",
+		"electronVersion": "42.5.0",
 		"mac": {
 			"category": "public.app-category.education"
 		},

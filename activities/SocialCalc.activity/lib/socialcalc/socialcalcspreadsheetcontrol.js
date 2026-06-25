@@ -1492,6 +1492,18 @@ SocialCalc.CmdGotFocus = function(obj) {
 
 SocialCalc.DoButtonCmd = function(e, buttoninfo, bobj) {
 
+   var spreadsheet = SocialCalc.GetSpreadsheetControlObject();
+   var editor = spreadsheet.editor;
+
+   SocialCalc.Keyboard.passThru = null;
+   if (editor.state !== "start" && editor.inputBox) {
+      editor.EditorSaveEdit(editor.inputBox.text);
+      if (editor.inputEcho) {
+         editor.inputEcho.ShowInputEcho(false);
+      }
+      editor.state = "start";
+   }
+
    SocialCalc.DoCmd(bobj.element, bobj.functionobj.command);
 
    }
