@@ -1,35 +1,219 @@
 #main-toolbar #activity-button {
-  background-image: url(../activity/activity-icon.svg);
+
+	background-image: url(../activity/activity-icon.svg);
+
 }
+
+
 
 html, body {
+
 	height: 100%;
+
 	margin: 0;
+
 	overflow: hidden;
+
+	background-color: #FFFFFF;
+
 }
+
+
 
 body {
+
 	display: flex;
+
 	flex-direction: column;
+
 	position: static;
+
+	background-color: #FFFFFF;
+
 }
+
+
 
 #canvas {
+
 	flex: 1;
+
 	min-height: 0;
+
 	overflow: hidden;
-	/* Do not use position:absolute here — it breaks SocialCalc's
-	   InputEcho overlay, which uses document coordinates for cell preview. */
+
+	background-color: #FFFFFF;
+
 }
+
+
 
 #tableeditor {
+
 	height: 100%;
+
+	background-color: #FFFFFF;
+
 }
 
+
+
 #msg {
-	position: fixed;
-	bottom: 0;
-	left: 0;
-	right: 0;
-	z-index: 100;
+
+	display: none;
+
 }
+
+
+
+/* White chrome: tabs, toolbar, formula bar, grid */
+
+#tableeditor,
+
+#tableeditor > div,
+
+#tableeditor .sc-chrome,
+
+#tableeditor [id$="statusline"] {
+
+	background-color: #FFFFFF !important;
+
+}
+
+
+
+.sc-tabs-row {
+
+	background-color: #FFFFFF !important;
+
+	border-bottom: 1px solid #E0E0E0 !important;
+
+}
+
+
+
+.sc-tools-row {
+
+	background-color: #FFFFFF !important;
+
+	border-bottom: 1px solid #E0E0E0 !important;
+
+	min-height: 44px !important;
+
+}
+
+
+
+#tableeditor td[id$="tab"] {
+
+	background-color: #FFFFFF !important;
+
+	color: #222 !important;
+
+}
+
+
+
+#tableeditor [id$="edittools"] {
+
+	display: block !important;
+
+	padding: 4px 2px !important;
+
+}
+
+
+
+/* Toolbar icons: transparent buttons on white */
+
+#tableeditor [id$="tools"] img,
+
+.sc-tools-row img {
+
+	filter: none !important;
+
+}
+
+
+
+#tableeditor [id$="edittools"] img[id] {
+
+	border: 1px solid transparent !important;
+
+	background-color: transparent !important;
+
+}
+
+
+
+/* Formula bar row */
+
+#tableeditor [id$="formulabar"],
+
+#tableeditor > div > div:nth-child(2) {
+
+	background-color: #FFFFFF !important;
+
+}
+
+
+
+#tableeditor > div > div:nth-child(2) > input[type="text"]:first-child {
+	width: 220px !important;
+	max-width: 30% !important;
+	flex: 0 0 auto !important;
+}
+
+#tableeditor input[type="text"] {
+
+	background-color: #FFFFFF;
+
+	color: #222;
+
+}
+
+
+
+/* Grid area: white sheet with light grid lines */
+
+.sc-grid-area,
+
+#tableeditor [id$="griddiv"],
+
+#tableeditor [id$="layouttable"],
+
+#tableeditor [id$="toplevel"] {
+
+	background-color: #FFFFFF !important;
+
+}
+
+
+
+#tableeditor [id$="layouttable"] td {
+
+	background-color: #FFFFFF;
+
+}
+
+
+
+#tableeditor table {
+
+	background-color: #FFFFFF;
+
+}
+
+
+
+/* Scroll controls: light theme */
+
+#tableeditor [id$="tablecontrolv"] div,
+
+#tableeditor [id$="tablecontrolh"] div {
+
+	background-color: #FFFFFF;
+
+}
+
+
