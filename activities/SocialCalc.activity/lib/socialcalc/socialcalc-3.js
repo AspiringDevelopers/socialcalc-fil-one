@@ -1818,6 +1818,30 @@ SocialCalc.ExecuteSheetCommand = function(sheet, cmd, saveundo) {
                }
             }
 
+         else if (/^(\d+)(:\d+)?$/i.test(what)) { // row attributes
+            sheet.renderneeded = true;
+            pos = what.indexOf(":");
+            if (pos>=0) {
+               rowstart = what.substring(0,pos)-0;
+               rowend = what.substring(pos+1)-0;
+               }
+            else {
+               rowstart = what-0;
+               rowend = rowstart;
+               }
+            for (row=rowstart; row <= rowend; row++) {
+               if (attrib=="hide") {
+                  if (saveundo) changes.AddUndo("set "+row+" hide", sheet.rowattribs.hide[row+""] || "");
+                  if (rest == "yes") {
+                     sheet.rowattribs.hide[row+""] = "yes";
+                     }
+                  else {
+                     delete sheet.rowattribs.hide[row+""];
+                     }
+                  }
+               }
+            }
+
          else if (/(^[A-Z])([A-Z])?(:[A-Z][A-Z]?){0,1}$/i.test(what)) { // col attributes
             sheet.renderneeded = true;
             what = what.toUpperCase();
@@ -1841,10 +1865,18 @@ SocialCalc.ExecuteSheetCommand = function(sheet, cmd, saveundo) {
                      delete sheet.colattribs.width[cr];
                      }
                   }
+               else if (attrib=="hide") {
+                  cr = SocialCalc.rcColname(col);
+                  if (saveundo) changes.AddUndo("set "+cr+" hide", sheet.colattribs.hide[cr] || "");
+                  if (rest == "yes") {
+                     sheet.colattribs.hide[cr] = "yes";
+                     }
+                  else {
+                     delete sheet.colattribs.hide[cr];
+                     }
+                  }
                }
             }
-
-         // !!!!! need row attribs !!!!
 
          else if (/([a-z]){0,1}(\d+)/i.test(what)) { // cell attributes
             ParseRange();
@@ -2611,6 +2643,27 @@ SocialCalc.ExecuteSheetCommand = function(sheet, cmd, saveundo) {
                }
             }
          attribs.needsrecalc = "yes";
+         break;
+
+      case "hiderow":
+         sheet.renderneeded = true;
+         what = cmd.NextToken();
+         ParseRange();
+         for (row=cr1.row; row <= cr2.row; row++) {
+            if (saveundo) changes.AddUndo("set "+row+" hide", sheet.rowattribs.hide[row+""] || "");
+            sheet.rowattribs.hide[row+""] = "yes";
+            }
+         break;
+
+      case "hidecol":
+         sheet.renderneeded = true;
+         what = cmd.NextToken();
+         ParseRange();
+         for (col=cr1.col; col <= cr2.col; col++) {
+            cr = SocialCalc.rcColname(col);
+            if (saveundo) changes.AddUndo("set "+cr+" hide", sheet.colattribs.hide[cr] || "");
+            sheet.colattribs.hide[cr] = "yes";
+            }
          break;
 
 

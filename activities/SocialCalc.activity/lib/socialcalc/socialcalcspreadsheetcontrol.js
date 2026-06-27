@@ -308,13 +308,14 @@ SocialCalc.SpreadsheetControl = function() {
 ' <img id="%id.button_borderoff" src="%img.bordersoff.gif" style="vertical-align:bottom;width:30px;"> '+
 ' <img id="%id.button_swapcolors" src="%img.swapcolors.gif" style="vertical-align:bottom;width:30px;"> '+
 ' &nbsp;<img src="%img.divider1.gif" style="vertical-align:bottom;">&nbsp; '+
-'<img id="%id.button_merge" src="%img.merge.gif" style="vertical-align:bottom;width:30px;"> '+
-' <img id="%id.button_unmerge" src="%img.unmerge.gif" style="vertical-align:bottom;width:30px;"> '+
+'<img id="%id.button_merge" src="%img.merge.gif" style="vertical-align:bottom;width:30px;" title="Merge/Unmerge Cells"> '+
 ' &nbsp;<img src="%img.divider1.gif" style="vertical-align:bottom;">&nbsp; '+
 '<img id="%id.button_insertrow" src="%img.insertrow.gif" style="vertical-align:bottom;width:30px;"> '+
 ' <img id="%id.button_insertcol" src="%img.insertcol.gif" style="vertical-align:bottom;width:30px;"> '+
 '&nbsp; <img id="%id.button_deleterow" src="%img.deleterow.gif" style="vertical-align:bottom;width:30px;"> '+
 ' <img id="%id.button_deletecol" src="%img.deletecol.gif" style="vertical-align:bottom;width:30px;"> '+
+' <img id="%id.button_hiderow" src="%img.hiderow.gif" style="vertical-align:bottom;width:30px;"> '+
+' <img id="%id.button_hidecol" src="%img.hidecol.gif" style="vertical-align:bottom;width:30px;"> '+
 ' &nbsp;<img id="%id.divider_recalc" src="%img.divider1.gif" style="vertical-align:bottom;">&nbsp; '+
 '<img id="%id.button_recalc" src="%img.recalc.gif" style="vertical-align:bottom;width:30px;"> '+
       ' </div>',
@@ -945,16 +946,10 @@ SocialCalc.InitializeSpreadsheetControl = function(spreadsheet, node, height, wi
       node.removeChild(child);
       }
 
-   // create the tabbed UI at the top
+   // create the tabbed UI at the top (menu tabs row, then icon toolbar row)
 
-   html = '<div><div style="'+spreadsheet.toolbarbackground+'padding:12px 10px 10px 4px;height:40px;">';
-
-   for (i=0; i<tabs.length; i++) {
-      html += tabs[i].html;
-      }
-
-   html += '</div>'+
-      '<div style="'+spreadsheet.tabbackground+'padding-bottom:4px;margin:0px 0px 8px 0px;">'+
+   html = '<div class="sc-chrome">'+
+      '<div class="sc-tabs-row" style="'+spreadsheet.tabbackground+'padding:0;margin:0;">'+
       '<table cellpadding="0" cellspacing="0"><tr>';
 
    for (i=0; i<tabs.length; i++) {
@@ -963,7 +958,14 @@ SocialCalc.InitializeSpreadsheetControl = function(spreadsheet, node, height, wi
          '" onclick="%s.SetTab(this);">' + SCLoc(tabs[i].text) + '</td>';
       }
 
-   html += ' </tr></table></div></div>';
+   html += ' </tr></table></div>'+
+      '<div class="sc-tools-row" style="'+spreadsheet.toolbarbackground+'padding:6px 8px 4px 8px;min-height:44px;">';
+
+   for (i=0; i<tabs.length; i++) {
+      html += tabs[i].html;
+      }
+
+   html += '</div></div>';
 
    spreadsheet.currentTab = 0; // this is where we started
 
@@ -1002,12 +1004,13 @@ spreadsheet.Buttons = {
    button_borderon: {tooltip: "Borders On", command: "borderon"},
    button_borderoff: {tooltip: "Borders Off", command: "borderoff"},
    button_swapcolors: {tooltip: "Swap Colors", command: "swapcolors"},
-   button_merge: {tooltip: "Merge Cells", command: "merge"},
-   button_unmerge: {tooltip: "Unmerge Cells", command: "unmerge"},
+   button_merge: {tooltip: "Merge/Unmerge Cells", command: "merge"},
    button_insertrow: {tooltip: "Insert Row", command: "insertrow"},
    button_insertcol: {tooltip: "Insert Column", command: "insertcol"},
    button_deleterow: {tooltip: "Delete Row", command: "deleterow"},
    button_deletecol: {tooltip: "Delete Column", command: "deletecol"},
+   button_hiderow: {tooltip: "Hide Row", command: "hiderow"},
+   button_hidecol: {tooltip: "Hide Column", command: "hidecol"},
    button_recalc: {tooltip: "Recalc", command: "recalc"}
    }
 
@@ -1019,7 +1022,7 @@ spreadsheet.Buttons = {
       SocialCalc.ButtonRegister(bele,
          {normalstyle: "border:1px solid "+scc.ISCButtonBorderNormal+";backgroundColor:"+scc.ISCButtonBorderNormal+";",
           hoverstyle: "border:1px solid "+scc.ISCButtonBorderHover+";backgroundColor:"+scc.ISCButtonBorderNormal+";",
-          downstyle: "border:1px solid "+scc.ISCButtonBorderDown+";backgroundColor:"+scc.ISCButtonDownBackground+";"}, 
+          downstyle: "border:1px solid "+scc.ISCButtonBorderDown+";backgroundColor:"+scc.ISCButtonDownBackground+";"},
          {MouseDown: SocialCalc.DoButtonCmd, command: spreadsheet.Buttons[button].command});
       }
 
@@ -1042,7 +1045,7 @@ spreadsheet.Buttons = {
       SocialCalc.ButtonRegister(bele,
          {normalstyle: "border:1px solid #FFF;backgroundColor:#FFF;",
           hoverstyle: "border:1px solid #CCC;backgroundColor:#FFF;",
-          downstyle: "border:1px solid #000;backgroundColor:#FFF;"}, 
+          downstyle: "border:1px solid #000;backgroundColor:#FFF;"},
          {MouseDown: spreadsheet.formulabuttons[button].command});
       spreadsheet.formulabarDiv.appendChild(bele);
       }
@@ -1614,12 +1617,20 @@ SocialCalc.DoCmd = function(obj, which) {
          break;
 
       case "merge":
-         combostr = SocialCalc.SpreadsheetCmdLookup[which] || "";
-         sstr = SocialCalc.SpreadsheetCmdSLookup[which] || "";
-         spreadsheet.ExecuteCommand(combostr, sstr);
-         if (editor.range.hasrange) { // set ecell to upper left
-            editor.MoveECell(SocialCalc.crToCoord(editor.range.left, editor.range.top));
-            editor.RangeRemove();
+         coord = editor.range.hasrange ?
+            SocialCalc.crToCoord(editor.range.left, editor.range.top) : editor.ecell.coord;
+         cell = spreadsheet.sheet.cells[coord];
+         if (cell && ((cell.colspan && cell.colspan > 1) || (cell.rowspan && cell.rowspan > 1))) {
+            spreadsheet.ExecuteCommand("unmerge "+coord, "");
+            }
+         else {
+            combostr = SocialCalc.SpreadsheetCmdLookup[which] || "";
+            sstr = SocialCalc.SpreadsheetCmdSLookup[which] || "";
+            spreadsheet.ExecuteCommand(combostr, sstr);
+            if (editor.range.hasrange) { // set ecell to upper left
+               editor.MoveECell(SocialCalc.crToCoord(editor.range.left, editor.range.top));
+               editor.RangeRemove();
+               }
             }
          break;
 
@@ -1645,12 +1656,13 @@ SocialCalc.DoCmd = function(obj, which) {
             editor.range2.hasrange = true;
             }
          str = editor.range2.hasrange ? "" : "off";
+         imgPrefix = spreadsheet.toolbarImagePrefix || spreadsheet.imagePrefix;
          ele = document.getElementById(spreadsheet.idPrefix+"button_movefrom");
-         ele.src=spreadsheet.imagePrefix+"movefrom"+str+".gif";
+         ele.src=imgPrefix+"movefrom"+str+".gif";
          ele = document.getElementById(spreadsheet.idPrefix+"button_movepaste");
-         ele.src=spreadsheet.imagePrefix+"movepaste"+str+".gif";
+         ele.src=imgPrefix+"movepaste"+str+".gif";
          ele = document.getElementById(spreadsheet.idPrefix+"button_moveinsert");
-         ele.src=spreadsheet.imagePrefix+"moveinsert"+str+".gif";
+         ele.src=imgPrefix+"moveinsert"+str+".gif";
          if (editor.range2.hasrange) editor.RangeRemove();
          break;
 
@@ -1664,12 +1676,13 @@ SocialCalc.DoCmd = function(obj, which) {
                +" "+editor.ecell.coord;
             spreadsheet.ExecuteCommand(combostr, "");
             editor.Range2Remove();
+            imgPrefix = spreadsheet.toolbarImagePrefix || spreadsheet.imagePrefix;
             ele = document.getElementById(spreadsheet.idPrefix+"button_movefrom");
-            ele.src=spreadsheet.imagePrefix+"movefromoff.gif";
+            ele.src=imgPrefix+"movefromoff.gif";
             ele = document.getElementById(spreadsheet.idPrefix+"button_movepaste");
-            ele.src=spreadsheet.imagePrefix+"movepasteoff.gif";
+            ele.src=imgPrefix+"movepasteoff.gif";
             ele = document.getElementById(spreadsheet.idPrefix+"button_moveinsert");
-            ele.src=spreadsheet.imagePrefix+"moveinsertoff.gif";
+            ele.src=imgPrefix+"moveinsertoff.gif";
             }
          break;
 
@@ -1718,6 +1731,8 @@ SocialCalc.SpreadsheetCmdLookup = {
  'insertcol': 'insertcol %C',
  'deleterow': 'deleterow %C',
  'deletecol': 'deletecol %C',
+ 'hiderow': 'hiderow %R',
+ 'hidecol': 'hidecol %R',
  'undo': 'undo',
  'redo': 'redo',
  'recalc': 'recalc'

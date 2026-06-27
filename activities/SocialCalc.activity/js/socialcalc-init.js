@@ -397,124 +397,308 @@ function setmsg(str) {document.getElementById("msg").innerHTML = str;}
 
 /////////////////////////////
 
+/////////////////////////////
+
+function applyClassicWhiteThemeConstants() {
+   var scc = SocialCalc.Constants;
+
+   scc.defaultGridCSS = "1px solid #DCDCDC;";
+   scc.defaultColnameStyle = "font-size:small;text-align:center;color:#FFFFFF;background-color:#B8B8B8;cursor:e-resize;";
+   scc.defaultSelectedColnameStyle = "font-size:small;text-align:center;color:#FFFFFF;background-color:#A8A8A8;cursor:e-resize;";
+   scc.defaultRownameStyle = "font-size:small;text-align:right;color:#FFFFFF;background-color:#B8B8B8;padding-right:4px;";
+   scc.defaultSelectedRownameStyle = "font-size:small;text-align:right;color:#FFFFFF;background-color:#A8A8A8;padding-right:4px;";
+   scc.defaultUpperLeftStyle = "font-size:small;background-color:#B8B8B8;color:#FFFFFF;";
+   scc.defaultHighlightTypeCursorStyle = "color:#000000;backgroundColor:#E8E8E8;";
+   scc.defaultHighlightTypeRangeStyle = "color:#000000;backgroundColor:#F2F2F2;";
+   scc.defaultSkippedCellStyle = "font-size:small;background-color:#FFFFFF;";
+   scc.defaultPaneDividerStyle = "font-size:small;background-color:#E0E0E0;padding:0px;";
+
+   scc.TCmainStyle = "backgroundColor:#FFFFFF;";
+   scc.TCendcapStyle = "backgroundColor:#FFFFFF;";
+   scc.TCpanesliderStyle = "backgroundColor:#E8E8E8;";
+   scc.TClessbuttonStyle = "backgroundColor:#E0E0E0;";
+   scc.TCmorebuttonStyle = "backgroundColor:#E0E0E0;";
+   scc.TCscrollareaStyle = "backgroundColor:#F5F5F5;";
+   scc.TCthumbStyle = "backgroundColor:#C8C8C8;";
+
+   scc.SCToolbarbackground = "background-color:#FFFFFF;border-bottom:1px solid #E0E0E0;";
+   scc.SCToolbartext = "font-size:x-small;font-weight:bold;color:#333;padding-bottom:4px;";
+   scc.SCStatuslineCSS = "font-size:10px;padding:3px 8px;background-color:#FFFFFF;color:#666;border-top:1px solid #E0E0E0;";
+   scc.SCFormulabarheight = 38;
+
+   scc.ISCButtonBorderNormal = "transparent";
+   scc.ISCButtonBorderHover = "#CCCCCC";
+   scc.ISCButtonBorderDown = "#999999";
+   scc.ISCButtonDownBackground = "#EEEEEE";
+
+   scc.cteGriddivClass = "sc-grid-area";
+}
+
+function applyWhiteToolbarButtons(spreadsheet) {
+   var normalStyle = "border:1px solid transparent;backgroundColor:transparent;";
+   var hoverStyle = "border:1px solid #CCC;backgroundColor:#F5F5F5;";
+   var downStyle = "border:1px solid #999;backgroundColor:#EEE;";
+
+   for (var button in spreadsheet.Buttons) {
+      var bele = document.getElementById(spreadsheet.idPrefix + button);
+      if (!bele) {
+         continue;
+      }
+      bele.style.border = "1px solid transparent";
+      bele.style.backgroundColor = "transparent";
+      SocialCalc.ButtonRegister(bele,
+         {normalstyle: normalStyle, hoverstyle: hoverStyle, downstyle: downStyle},
+         {MouseDown: SocialCalc.DoButtonCmd, command: spreadsheet.Buttons[button].command});
+   }
+}
+
+function findInSheet(spreadsheet, query, backward) {
+   var sheet = spreadsheet.sheet;
+   var editor = spreadsheet.editor;
+   var coords = [];
+   var cr, i, idx, cell, text;
+
+   query = query.toLowerCase();
+   if (!query) {
+      return;
+   }
+
+   for (cr in sheet.cells) {
+      coords.push(cr);
+   }
+   coords.sort(function(a, b) {
+      var ac = SocialCalc.coordToCr(a);
+      var bc = SocialCalc.coordToCr(b);
+      if (ac.row !== bc.row) {
+         return ac.row - bc.row;
+      }
+      return ac.col - bc.col;
+   });
+
+   var startIdx = 0;
+   for (i = 0; i < coords.length; i++) {
+      if (coords[i] === editor.ecell.coord) {
+         startIdx = i;
+         break;
+      }
+   }
+
+   var step = backward ? -1 : 1;
+   for (i = 1; i <= coords.length; i++) {
+      idx = (startIdx + i * step + coords.length) % coords.length;
+      cell = sheet.cells[coords[idx]];
+      text = (cell.displaystring != null ? cell.displaystring : String(cell.datavalue != null ? cell.datavalue : "")).toLowerCase();
+      if (text.indexOf(query) >= 0) {
+         editor.MoveECell(coords[idx]);
+         return;
+      }
+   }
+}
+
+function setupFormulaBarWithSearch(spreadsheet) {
+   var bar = spreadsheet.formulabarDiv;
+   var input, searchWrap, searchInput, upBtn, downBtn, imgPrefix;
+
+   if (!bar || bar.getAttribute("data-sc-search")) {
+      return;
+   }
+   bar.setAttribute("data-sc-search", "1");
+   imgPrefix = spreadsheet.toolbarImagePrefix || "images/sc_";
+
+   bar.style.display = "flex";
+   bar.style.alignItems = "center";
+   bar.style.backgroundColor = "#FFFFFF";
+   bar.style.borderBottom = "1px solid #E0E0E0";
+   bar.style.padding = "4px 8px";
+   bar.style.gap = "4px";
+   bar.style.boxSizing = "border-box";
+
+   input = bar.firstChild;
+   if (input && input.tagName === "INPUT") {
+      input.removeAttribute("size");
+      input.style.flex = "0 0 auto";
+      input.style.width = "220px";
+      input.style.maxWidth = "30%";
+      input.style.border = "1px solid #CCC";
+      input.style.borderRadius = "2px";
+      input.style.padding = "4px 6px";
+      input.style.fontSize = "small";
+      input.style.backgroundColor = "#FFFFFF";
+   }
+
+   var i, img;
+   for (i = 1; i < bar.childNodes.length; i++) {
+      img = bar.childNodes[i];
+      if (img.tagName === "IMG" && img.id && img.id.indexOf("search") === -1) {
+         img.style.flexShrink = "0";
+      }
+   }
+
+   searchWrap = document.createElement("span");
+   searchWrap.style.display = "inline-flex";
+   searchWrap.style.alignItems = "center";
+   searchWrap.style.marginLeft = "auto";
+   searchWrap.style.gap = "2px";
+   searchWrap.style.flexShrink = "0";
+
+   searchInput = document.createElement("input");
+   searchInput.type = "text";
+   searchInput.placeholder = "Search sheet...";
+   searchInput.id = spreadsheet.idPrefix + "searchtext";
+   searchInput.style.width = "140px";
+   searchInput.style.border = "1px solid #CCC";
+   searchInput.style.borderRadius = "2px";
+   searchInput.style.padding = "4px 6px";
+   searchInput.style.fontSize = "small";
+   searchInput.style.backgroundColor = "#FFFFFF";
+
+   upBtn = document.createElement("img");
+   upBtn.src = imgPrefix + "upsearch.png";
+   upBtn.style.cursor = "pointer";
+   upBtn.style.verticalAlign = "middle";
+   upBtn.title = "Find previous";
+
+   downBtn = document.createElement("img");
+   downBtn.src = imgPrefix + "downsearch.png";
+   downBtn.style.cursor = "pointer";
+   downBtn.style.verticalAlign = "middle";
+   downBtn.title = "Find next";
+
+   searchWrap.appendChild(searchInput);
+   searchWrap.appendChild(upBtn);
+   searchWrap.appendChild(downBtn);
+   bar.appendChild(searchWrap);
+
+   searchInput.addEventListener("keydown", function(e) {
+      if (e.keyCode === 13) {
+         findInSheet(spreadsheet, searchInput.value, e.shiftKey);
+         e.preventDefault();
+      }
+   });
+   upBtn.addEventListener("click", function() {
+      findInSheet(spreadsheet, searchInput.value, true);
+   });
+   downBtn.addEventListener("click", function() {
+      findInSheet(spreadsheet, searchInput.value, false);
+   });
+}
+
+function applyWhiteChromeStyles(spreadsheet) {
+   if (spreadsheet.spreadsheetDiv) {
+      spreadsheet.spreadsheetDiv.style.backgroundColor = "#FFFFFF";
+   }
+   if (spreadsheet.formulabarDiv) {
+      spreadsheet.formulabarDiv.style.backgroundColor = "#FFFFFF";
+   }
+   if (spreadsheet.statuslineDiv) {
+      spreadsheet.statuslineDiv.style.backgroundColor = "#FFFFFF";
+   }
+   if (spreadsheet.editorDiv) {
+      spreadsheet.editorDiv.style.backgroundColor = "#FFFFFF";
+   }
+   if (spreadsheet.editor && spreadsheet.editor.toplevel) {
+      spreadsheet.editor.toplevel.style.backgroundColor = "#FFFFFF";
+   }
+   if (spreadsheet.editor && spreadsheet.editor.griddiv) {
+      spreadsheet.editor.griddiv.style.backgroundColor = "#FFFFFF";
+   }
+   if (spreadsheet.context && spreadsheet.context.highlightTypes) {
+      var lightCursor = "color:#000;backgroundColor:#E8E8E8;";
+      spreadsheet.context.highlightTypes.cursor.style = lightCursor;
+      spreadsheet.context.highlightTypes.cursorinsertup.style =
+         lightCursor + "backgroundRepeat:repeat-x;backgroundPosition:top left;backgroundImage:url(" +
+         spreadsheet.imagePrefix + "cursorinsertup.gif);";
+      spreadsheet.context.highlightTypes.cursorinsertleft.style =
+         lightCursor + "backgroundRepeat:repeat-y;backgroundPosition:top left;backgroundImage:url(" +
+         spreadsheet.imagePrefix + "cursorinsertleft.gif);";
+   }
+}
+
+function applyActivityToolbarImages(spreadsheet) {
+   var prefix = spreadsheet.toolbarImagePrefix || "images/sc_";
+   var libPrefix = "lib/socialcalc/images/sc-";
+   var toolbarImages = {
+      button_undo: "undo.png",
+      button_redo: "redo.png",
+      button_copy: "copy.png",
+      button_cut: "cut.png",
+      button_paste: "paste.png",
+      button_delete: "delete.png",
+      button_pasteformats: "formatpaintbrush.png",
+      button_filldown: "filldown.png",
+      button_fillright: "fillright.png",
+      button_movefrom: "movefromoff.gif",
+      button_movepaste: "movepasteoff.gif",
+      button_moveinsert: "moveinsertoff.gif",
+      button_alignleft: "alignleft.png",
+      button_aligncenter: "aligncenter.png",
+      button_alignright: "alignright.png",
+      button_borderon: "borderson.png",
+      button_borderoff: "bordersoff.png",
+      button_swapcolors: "swapcolors.png",
+      button_merge: "mergecells.png",
+      button_insertrow: "insertrows.png",
+      button_insertcol: "insertcolumns.png",
+      button_deleterow: "deleterows.png",
+      button_deletecol: "deletecolumns.png",
+      button_hiderow: "hiderow.png",
+      button_hidecol: "hidecol.png",
+      button_recalc: "recalc.png",
+      formulafunctions: "insertformula.png",
+      multilineinput: "listbox.png",
+      link: "inserthyperlink.png",
+      sum: "autosum.png"
+   };
+   var idPrefix = spreadsheet.idPrefix;
+   var key, ele, file;
+
+   for (key in toolbarImages) {
+      ele = document.getElementById(idPrefix + key);
+      if (!ele) {
+         continue;
+      }
+      file = toolbarImages[key];
+      ele.src = file.indexOf("/") >= 0 ? file : prefix + file;
+   }
+
+   ele = document.getElementById(idPrefix + "edittools");
+   if (ele) {
+      var imgs = ele.getElementsByTagName("img");
+      for (var i = 0; i < imgs.length; i++) {
+         if (!imgs[i].id && imgs[i].src.indexOf("divider") >= 0) {
+            imgs[i].src = prefix + "divider1.png";
+         }
+      }
+   }
+}
+
    // Make socialcalcpopup.js localizable (it doesn't assume SocialCalc.Constants)
 
    SocialCalc.Popup.LocalizeString = SocialCalc.LocalizeString;
+
+   applyClassicWhiteThemeConstants();
    
    // Create the spreadsheet control, but don't initialize yet
 
    var spreadsheet = new SocialCalc.SpreadsheetControl();
    spreadsheet.imagePrefix = "lib/socialcalc/images/sc-";
+   spreadsheet.toolbarImagePrefix = "images/sc_";
    SocialCalc.Popup.imagePrefix = "lib/socialcalc/images/sc-";
    window.spreadsheet = spreadsheet;
    var savestr = "";
 
-   // Set up the tabs we want
-   
-   // Remove Audit
-
-   spreadsheet.tabs.splice(spreadsheet.tabnums.audit, 1);
-
-   spreadsheet.tabnums = {};
-   for (var i=0; i<spreadsheet.tabs.length; i++) {
-      spreadsheet.tabnums[spreadsheet.tabs[i].name] = i;
-      }
-	  
-	  // Add Plain
-
-   spreadsheet.tabnums.plain = spreadsheet.tabs.length;
-   spreadsheet.tabs.push({name: "plain", text: SocialCalc.Constants.s_loc_plain, html:
-      '<div id="%id.plaintools" style="display:none;">'+
-      ' <div style="%tbt.">&nbsp;</div>'+
-      '</div>',
-      view: "plain",
-      onclick:
-         function(s, t) {
-            s.views.plain.element.innerHTML = s.CreateSheetHTML();
-            },
-      onclickFocus: true
-      });
-
-   spreadsheet.views["plain"] = {name: "plain",
-      divStyle: "border:1px solid black;overflow:auto;",
-      html: 'Plain View'
-      };
-	  
-	  // Add Graph
-SocialCalc.GraphTypesInfo = {
-
-   displayorder: ["verticalbar","horizontalbar","piechart","linechart","scatterchart"],
-   verticalbar: {display: SocialCalc.Constants.s_loc_vertical_bar, func: GraphVerticalBar},
-   horizontalbar: {display: SocialCalc.Constants.s_loc_horizontal_bar, func: GraphHorizontalBar},
-   piechart: {display: SocialCalc.Constants.s_loc_pie_chart, func: MakePieChart},
-   linechart: {display: SocialCalc.Constants.s_loc_line_chart, func: MakeLineChart},
-   scatterchart: {display: SocialCalc.Constants.s_loc_scatter_chart, func: MakeScatterChart}
-   };
-   spreadsheet.tabnums.graph = spreadsheet.tabs.length;
-   spreadsheet.tabs.push({name: "graph", text: SocialCalc.Constants.s_loc_graph, html:
-       '<div id="%id.graphtools" style="display:none;">'+
-      ' <div style="%tbt.">'+
-      ' <table cellspacing="0" cellpadding="0"><tr>'+
-      '   <td style="vertical-align:middle;padding-right:32px;padding-left:16px;">'+
-      '    <div style="%tbt.">'+SocialCalc.Constants.s_loc_cells_to_graph+'</div>'+
-      '    <div id="%id.graphrange" style="font-weight:bold;">'+SocialCalc.Constants.s_loc_not_set+'</div>'+
-      '   </td>'+
-      '  <td style="vertical-align:top;padding-right:32px;">'+
-      '   <div style="%tbt.">'+SocialCalc.Constants.s_loc_set_cells_to_graph+'</div>'+
-      '    <select id="%id.graphlist" size="1" onfocus="%s.CmdGotFocus(this);"><option selected>['+SocialCalc.Constants.s_loc_Xselect_rangeX+']</option></select>'+
-      '   </td>'+
-      '   <td style="vertical-align:middle;padding-right:4px;">'+
-      '    <div style="%tbt.">'+SocialCalc.Constants.s_loc_graph_type+'</div>'+
-      '     <select id="%id.graphtype" size="1" onchange="GraphChanged(this);" onfocus="%s.CmdGotFocus(this);"></select>'+
-      '     <input type="button" value="'+SocialCalc.Constants.s_loc_ok+'" onclick="GraphSetCells();" style="font-size:x-small;">'+
-      '    </div>'+
-      '   </td>'+
-      '   <td style="vertical-align:middle;padding-right:16px;">'+
-      '    <div style="%tbt.">&nbsp;</div>'+
-      '     <input id="%id.graphhelp" type="button" onclick="DoGraph(true);" value="'+SocialCalc.Constants.s_loc_help+'" style="font-size:x-small;">'+
-      '    </div>'+
-      '   </td>'+
-	  '   <td style="vertical-align:middle;padding-right:16px;">'+
-      '     '+SocialCalc.Constants.s_loc_min+SocialCalc.Constants.s_loc_x+'<input id="%id.graphMinX" onchange="MinMaxChanged(this,0);" onfocus="%s.CmdGotFocus(this);" size=5/>'+
-      '     '+SocialCalc.Constants.s_loc_max+SocialCalc.Constants.s_loc_x+'<input id="%id.graphMaxX" onchange="MinMaxChanged(this,1);" onfocus="%s.CmdGotFocus(this);" size=5/><br/>'+
-      '     '+SocialCalc.Constants.s_loc_min+SocialCalc.Constants.s_loc_y+'<input id="%id.graphMinY" onchange="MinMaxChanged(this,2);" onfocus="%s.CmdGotFocus(this);" size=5/>'+
-      '     '+SocialCalc.Constants.s_loc_max+SocialCalc.Constants.s_loc_y+'<input id="%id.graphMaxY" onchange="MinMaxChanged(this,3);" onfocus="%s.CmdGotFocus(this);" size=5/>'+
-      '    </div>'+
-	  '   </td>'+
-      '  </tr></table>'+
-      ' </div>'+
-      '</div>',
-      view: "graph",
-      onclick: GraphOnClick,
-      onclickFocus: true
-      });
-
-   spreadsheet.views["graph"] = {name: "graph", divStyle: "overflow:auto;", values: {},
-      html: '<div style="padding:6px;">Graph View</div>'
-      };
-
-   spreadsheet.editor.SettingsCallbacks.graph = {save: GraphSave, load: GraphLoad};
-   
-   // Add Help
-
-   spreadsheet.tabnums.help = spreadsheet.tabs.length;
-   spreadsheet.tabs.push({name: "help", text: SocialCalc.Constants.s_loc_help, html:
-      '<div id="%id.helptools" style="display:none;">'+
-      ' <div style="%tbt.">&nbsp;</div>'+
-      '</div>',
-      view: "help",
-      onclick: DoHelp,
-      onclickFocus: true
-      });
-
-   spreadsheet.views["help"] = {name: "help",
-      divStyle: "border:1px solid black;overflow:auto;",
-      html: '<div style="padding:6px;">Help View</div>'
-      };
-	  
-	   // Initialize the Spreadsheet Control and display it
+   spreadsheet.tabbackground = "background-color:#FFFFFF;border-bottom:1px solid #E0E0E0;";
+   spreadsheet.tabselectedCSS = "font-size:small;padding:6px 18px;color:#000;background-color:#FFF;cursor:default;border:none;border-bottom:2px solid #000;";
+   spreadsheet.tabplainCSS = "font-size:small;padding:6px 18px;color:#444;background-color:#FFF;cursor:pointer;border:none;border-bottom:2px solid transparent;";
+   spreadsheet.toolbarbackground = SocialCalc.Constants.SCToolbarbackground;
+   spreadsheet.toolbartext = "";
+   spreadsheet.statuslineCSS = SocialCalc.Constants.SCStatuslineCSS;
 
    spreadsheet.InitializeSpreadsheetControl("tableeditor");
+   applyActivityToolbarImages(spreadsheet);
+   applyWhiteToolbarButtons(spreadsheet);
+   setupFormulaBarWithSearch(spreadsheet);
+   applyWhiteChromeStyles(spreadsheet);
    spreadsheet.ExecuteCommand('redisplay', '');
    
      // Done initialization
