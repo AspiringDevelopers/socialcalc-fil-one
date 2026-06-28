@@ -1,4 +1,9 @@
-define(["sugar-web/activity/activity", "sugar-web/env"], function (activity, env) {
+define(["sugar-web/activity/activity", "sugar-web/env", "activity/ipfs-kubo", "activity/ipfs-share-ui"], function (activity, env, ipfsKubo, ipfsShareUi) {
+
+	var getUrlParameter = function (name) {
+		var match = RegExp("[?&]" + name + "=([^&]*)").exec(window.location.search);
+		return match && decodeURIComponent(match[1].replace(/\+/g, " "));
+	};
 
 	var replaceAll = function (src, older, newer) {
 		while (src.indexOf(older) !== -1) {
@@ -59,11 +64,15 @@ define(["sugar-web/activity/activity", "sugar-web/env"], function (activity, env
 	var setupJournal = function () {
 		var datastore = activity.getDatastoreObject();
 		var journalLoaded = false;
+		var currentIpfsCid = getUrlParameter("cid") || "";
 
-		var persistToJournal = function (callback) {
+		var persistToJournal = function (callback, extraMetadata) {
 			var data = saveSpreadsheet();
 			if (data) {
 				datastore.setDataAsText(data);
+			}
+			if (extraMetadata) {
+				datastore.setMetadata(extraMetadata);
 			}
 			datastore.save(function (error) {
 				if (callback) {
@@ -72,15 +81,55 @@ define(["sugar-web/activity/activity", "sugar-web/env"], function (activity, env
 			});
 		};
 
+		ipfsShareUi.setOnPublished(function (cid) {
+			currentIpfsCid = cid;
+			persistToJournal(function () {}, {
+				ipfs_cid: cid,
+				ipfs_gateway: ipfsKubo.makeShareLink(cid)
+			});
+		});
+
+		ipfsShareUi.setOnLoaded(function (cid) {
+			currentIpfsCid = cid;
+			persistToJournal(function () {}, {
+				ipfs_cid: cid,
+				ipfs_gateway: ipfsKubo.makeShareLink(cid)
+			});
+		});
+
 		env.getEnvironment(function (err, environment) {
-			if (environment && environment.objectId) {
+			var loadFromJournal = function () {
+				if (!environment || !environment.objectId) {
+					return;
+				}
 				datastore.loadAsText(function (error, metadata, data) {
 					if (error === null && data != null && data.length > 0 && !journalLoaded) {
 						journalLoaded = true;
 						loadSpreadsheet(data);
+						if (metadata && metadata.ipfs_cid && !currentIpfsCid) {
+							currentIpfsCid = metadata.ipfs_cid;
+						}
 					}
 				});
+			};
+
+			if (currentIpfsCid) {
+				ipfsShareUi.loadCidSilently(currentIpfsCid, function (text) {
+					journalLoaded = true;
+					loadSpreadsheet(text);
+				}, function (loadErr) {
+					if (loadErr) {
+						console.log("SocialCalc IPFS load failed, trying journal.", loadErr);
+					}
+					loadFromJournal();
+				});
+			} else {
+				loadFromJournal();
 			}
+		});
+
+		document.getElementById("ipfs-share-button").addEventListener("click", function () {
+			ipfsShareUi.show(saveSpreadsheet, loadSpreadsheet, currentIpfsCid);
 		});
 
 		window.addEventListener("activityStop", function (e) {
