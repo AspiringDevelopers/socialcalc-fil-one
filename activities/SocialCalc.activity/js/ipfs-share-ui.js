@@ -1,4 +1,4 @@
-define(["activity/ipfs-kubo"], function (ipfsKubo) {
+define(["activity/ipfs-meshkit"], function (ipfsMeshkit) {
 
 	"use strict";
 
@@ -27,8 +27,8 @@ define(["activity/ipfs-kubo"], function (ipfsKubo) {
 		panel.innerHTML =
 			'<div class="ipfs-share-backdrop"></div>' +
 			'<div class="ipfs-share-dialog">' +
-			' <h3>Share via IPFS (Kubo)</h3>' +
-			' <p class="ipfs-share-hint">Requires Kubo daemon (e.g. IPFS Meshkit) on <code>127.0.0.1:5001</code></p>' +
+			' <h3>Share via IPFS (Meshkit)</h3>' +
+			' <p class="ipfs-share-hint">Uses <strong>IPFS Meshkit</strong> SDK with local Kubo. Default node: <code>127.0.0.1:5001</code></p>' +
 			' <p id="ipfs-share-status" class="ipfs-share-status">Checking node…</p>' +
 			' <label>CID</label>' +
 			' <input id="ipfs-share-cid" type="text" readonly placeholder="Publish to get a CID">' +
@@ -78,15 +78,16 @@ define(["activity/ipfs-kubo"], function (ipfsKubo) {
 		panel._getSaveText = getSaveText;
 		panel.style.display = "block";
 		cidInput.value = existingCid || "";
-		linkInput.value = existingCid ? ipfsKubo.makeShareLink(existingCid) : "";
+		linkInput.value = existingCid ? ipfsMeshkit.makeShareLink(existingCid) : "";
 		activityLinkInput.value = existingCid ? makeActivityLink(existingCid) : "";
 
-		ipfsKubo.checkDaemon(function (err, info) {
+		ipfsMeshkit.checkDaemon(function (err, info) {
 			if (err) {
-				setStatus("Kubo not reachable. Start IPFS Meshkit / Kubo daemon first.", true);
+				setStatus("Meshkit: Kubo not reachable. Start IPFS Meshkit / Kubo daemon first.", true);
 				return;
 			}
-			setStatus("Connected to Kubo: " + (info.ID || info.id || "ok"), false);
+			var nodes = info.activeNodes || [info.ID];
+			setStatus("Meshkit connected (" + nodes.length + " node(s)): " + nodes.join(", "), false);
 		});
 	}
 
@@ -106,16 +107,16 @@ define(["activity/ipfs-kubo"], function (ipfsKubo) {
 			setStatus("Nothing to publish (empty spreadsheet).", true);
 			return;
 		}
-		setStatus("Publishing to IPFS…", false);
-		ipfsKubo.publishSpreadsheet(text, function (err, cid) {
+		setStatus("Publishing via Meshkit (upload + pin)…", false);
+		ipfsMeshkit.publishSpreadsheet(text, function (err, cid) {
 			if (err) {
 				setStatus("Publish failed: " + err.message, true);
 				return;
 			}
 			cidInput.value = cid;
-			linkInput.value = ipfsKubo.makeShareLink(cid);
+			linkInput.value = ipfsMeshkit.makeShareLink(cid);
 			activityLinkInput.value = makeActivityLink(cid);
-			setStatus("Published. Share the link or CID with others on the IPFS mesh.", false);
+			setStatus("Published on IPFS. Share the link or CID with others on the mesh.", false);
 			if (panel.onPublished) {
 				panel.onPublished(cid);
 			}
@@ -149,8 +150,8 @@ define(["activity/ipfs-kubo"], function (ipfsKubo) {
 			setStatus("Enter a CID to load.", true);
 			return;
 		}
-		setStatus("Loading from IPFS…", false);
-		ipfsKubo.fetchSpreadsheet(cid, function (err, text) {
+		setStatus("Loading from IPFS via Meshkit…", false);
+		ipfsMeshkit.fetchSpreadsheet(cid, function (err, text) {
 			if (err) {
 				setStatus("Load failed: " + err.message, true);
 				return;
@@ -158,7 +159,7 @@ define(["activity/ipfs-kubo"], function (ipfsKubo) {
 			if (onLoadCallback) {
 				onLoadCallback(text);
 			}
-			linkInput.value = ipfsKubo.makeShareLink(cid);
+			linkInput.value = ipfsMeshkit.makeShareLink(cid);
 			activityLinkInput.value = makeActivityLink(cid);
 			setStatus("Spreadsheet loaded from IPFS.", false);
 			if (panel.onLoaded) {
@@ -168,7 +169,7 @@ define(["activity/ipfs-kubo"], function (ipfsKubo) {
 	}
 
 	function loadCidSilently(cid, loadSpreadsheet, callback) {
-		ipfsKubo.fetchSpreadsheet(cid, function (err, text) {
+		ipfsMeshkit.fetchSpreadsheet(cid, function (err, text) {
 			if (err) {
 				if (callback) {
 					callback(err);
