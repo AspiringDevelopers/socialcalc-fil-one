@@ -1,4 +1,4 @@
-define(["sugar-web/activity/activity", "sugar-web/env", "activity/ipfs-kubo", "activity/ipfs-share-ui"], function (activity, env, ipfsKubo, ipfsShareUi) {
+define(["sugar-web/activity/activity", "sugar-web/env", "activity/ipfs-meshkit", "activity/ipfs-share-ui"], function (activity, env, ipfsMeshkit, ipfsShareUi) {
 
 	var getUrlParameter = function (name) {
 		var match = RegExp("[?&]" + name + "=([^&]*)").exec(window.location.search);
@@ -85,7 +85,7 @@ define(["sugar-web/activity/activity", "sugar-web/env", "activity/ipfs-kubo", "a
 			currentIpfsCid = cid;
 			persistToJournal(function () {}, {
 				ipfs_cid: cid,
-				ipfs_gateway: ipfsKubo.makeShareLink(cid)
+				ipfs_gateway: ipfsMeshkit.makeShareLink(cid)
 			});
 		});
 
@@ -93,7 +93,7 @@ define(["sugar-web/activity/activity", "sugar-web/env", "activity/ipfs-kubo", "a
 			currentIpfsCid = cid;
 			persistToJournal(function () {}, {
 				ipfs_cid: cid,
-				ipfs_gateway: ipfsKubo.makeShareLink(cid)
+				ipfs_gateway: ipfsMeshkit.makeShareLink(cid)
 			});
 		});
 

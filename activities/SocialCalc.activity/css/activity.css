@@ -3,8 +3,7 @@
 }
 
 #main-toolbar #ipfs-share-button {
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23222' d='M12 2L2 7l10 5 10-5-10-5zm0 7L4.5 5.5 12 3l7.5 2.5L12 9zm-8 3.5v5L12 22l8-3.5v-5L12 17l-8-3.5z'/%3E%3C/svg%3E");
-	background-size: 22px 22px;
+	background-image: url(../images/ipfs.png);
 }
 
 #ipfs-share-panel {
@@ -17,6 +16,7 @@
 	position: absolute;
 	inset: 0;
 	background: rgba(0, 0, 0, 0.35);
+	z-index: 0;
 }
 
 .ipfs-share-dialog {
@@ -30,7 +30,8 @@
 	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
 	font-family: sans-serif;
 	font-size: small;
-	z-index: 1;
+	z-index: 2;
+	pointer-events: auto;
 }
 
 .ipfs-share-dialog h3 {
@@ -70,6 +71,24 @@
 	font-size: small;
 }
 
+#ipfs-share-cid {
+	background-color: #fff;
+	cursor: text;
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+#ipfs-share-cid:focus {
+	background-color: #fff;
+	border-color: #666;
+	outline: 1px solid #666;
+}
+
+.ipfs-share-dialog input[readonly] {
+	background-color: #f5f5f5;
+	cursor: default;
+}
+
 .ipfs-share-actions {
 	margin-top: 14px;
 	display: flex;
@@ -81,6 +100,10 @@
 	padding: 6px 12px;
 	font-size: small;
 	cursor: pointer;
+}
+
+.ipfs-share-actions button#ipfs-share-fetch {
+	font-weight: bold;
 }
 
 html, body {
@@ -291,6 +314,30 @@ body {
 
 	background-color: #FFFFFF;
 
+}
+
+/* IPFS share on spreadsheet Edit toolbar (white row below tabs) */
+.sc-ipfs-share-btn {
+	display: inline-block;
+	vertical-align: bottom;
+	margin: 0 6px 0 10px;
+	padding: 5px 12px;
+	border: 1px solid #888;
+	border-radius: 4px;
+	background: linear-gradient(#f8f8f8, #e8e8e8);
+	color: #222;
+	font: bold 12px sans-serif;
+	cursor: pointer;
+	line-height: 1.2;
+}
+
+.sc-ipfs-share-btn:hover {
+	background: linear-gradient(#fff, #f0f0f0);
+	border-color: #555;
+}
+
+.sc-ipfs-share-btn:active {
+	background: #ddd;
 }
 
 
