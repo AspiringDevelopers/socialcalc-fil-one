@@ -60,7 +60,7 @@ define(function () {
 				var form = new FormData();
 				form.append("file", blob, "meshkit-upload");
 
-				return post("/api/v0/add?pin=false&cid-version=1", { body: form })
+				return post("/api/v0/add?pin=false&cid-version=0", { body: form })
 					.then(function (response) { return response.text(); })
 					.then(function (body) {
 						var lines = body.trim().split("\n");

@@ -127,22 +127,56 @@ define(["meshkit/meshkit"], function (meshkitCore) {
 		});
 	}
 
-	function fetchSpreadsheet(cid, callback) {
+	function fetchSpreadsheet(rawCid, callback) {
+		var cid = parseCid(rawCid);
+		if (!cid) {
+			callback(new Error("No CID provided"));
+			return;
+		}
+
 		getMeshkit(function (err, meshkit) {
 			if (err) {
 				fetchViaGateway(cid, callback);
 				return;
 			}
 			meshkit.retrieve(cid).then(function (bytes) {
+				return meshkit.pin(cid).then(function () { return bytes; });
+			}).then(function (bytes) {
 				callback(null, decodeText(bytes));
-			}).catch(function () {
-				fetchViaGateway(cid, callback);
+			}).catch(function (retrieveErr) {
+				fetchViaGateway(cid, function (gatewayErr, text) {
+					if (gatewayErr) {
+						callback(retrieveErr || gatewayErr);
+						return;
+					}
+					callback(null, text);
+				});
 			});
 		});
 	}
 
 	function makeShareLink(cid) {
 		return getGatewayUrl().replace(/\/$/, "") + "/ipfs/" + cid;
+	}
+
+	function parseCid(input) {
+		var value = (input || "").trim();
+		if (!value) {
+			return "";
+		}
+		var match = /[?&]cid=([^&#]+)/i.exec(value);
+		if (match) {
+			return decodeURIComponent(match[1].replace(/\+/g, " "));
+		}
+		match = /\/ipfs\/([^/?#]+)/i.exec(value);
+		if (match) {
+			return match[1];
+		}
+		match = /^ipfs:\/\/([^/?#]+)/i.exec(value);
+		if (match) {
+			return match[1];
+		}
+		return value;
 	}
 
 	return {
@@ -152,6 +186,7 @@ define(["meshkit/meshkit"], function (meshkitCore) {
 		checkDaemon: checkDaemon,
 		publishSpreadsheet: publishSpreadsheet,
 		fetchSpreadsheet: fetchSpreadsheet,
-		makeShareLink: makeShareLink
+		makeShareLink: makeShareLink,
+		parseCid: parseCid
 	};
 });
