@@ -4,15 +4,18 @@ define(["activity/ipfs-meshkit"], function (ipfsMeshkit) {
 
 	var panel = null;
 	var statusEl = null;
+	var shareInput = null;
 	var cidInput = null;
 	var linkInput = null;
 	var activityLinkInput = null;
 	var onLoadCallback = null;
 
-	function makeActivityLink(cid) {
-		var path = window.location.pathname;
-		var origin = window.location.origin || "";
-		return origin + path + "?cid=" + encodeURIComponent(cid);
+	function makeActivityLink(ipnsName) {
+		return ipfsMeshkit.makeActivityLink(
+			ipnsName,
+			window.location.origin || "",
+			window.location.pathname
+		);
 	}
 
 	function wireInputFocus(input) {
@@ -51,6 +54,7 @@ define(["activity/ipfs-meshkit"], function (ipfsMeshkit) {
 			panel.remove();
 			panel = null;
 			statusEl = null;
+			shareInput = null;
 			cidInput = null;
 			linkInput = null;
 			activityLinkInput = null;
@@ -63,18 +67,20 @@ define(["activity/ipfs-meshkit"], function (ipfsMeshkit) {
 		panel.innerHTML =
 			'<div class="ipfs-share-backdrop"></div>' +
 			'<div class="ipfs-share-dialog">' +
-			' <h3>Share via IPFS (Meshkit)</h3>' +
-			' <p class="ipfs-share-hint">Uses <strong>IPFS Meshkit</strong> SDK with local Kubo. Default node: <code>127.0.0.1:5001</code></p>' +
+			' <h3>Share via IPFS (Meshkit + IPNS)</h3>' +
+			' <p class="ipfs-share-hint">Stable <strong>IPNS</strong> link stays the same when you re-publish updates. Default node: <code>127.0.0.1:5001</code></p>' +
 			' <p id="ipfs-share-status" class="ipfs-share-status">Checking node…</p>' +
-			' <label>CID (paste CID, gateway link, or activity link to fetch)</label>' +
-			' <input id="ipfs-share-cid" type="text" placeholder="bafy… or http://127.0.0.1:8080/ipfs/…">' +
-			' <label>Gateway link</label>' +
-			' <input id="ipfs-share-link" type="text" readonly placeholder="http://127.0.0.1:8080/ipfs/...">' +
-			' <label>Sugarizer activity link (opens SocialCalc with this sheet)</label>' +
-			' <input id="ipfs-share-activity-link" type="text" readonly placeholder=".../SocialCalc.activity/index.html?cid=...">' +
+			' <label>IPNS name or link (paste to fetch latest)</label>' +
+			' <input id="ipfs-share-ipns" type="text" placeholder="k51… or http://127.0.0.1:8080/ipns/…">' +
+			' <label>Stable IPNS link</label>' +
+			' <input id="ipfs-share-link" type="text" readonly placeholder="http://127.0.0.1:8080/ipns/...">' +
+			' <label>Latest CID (readonly)</label>' +
+			' <input id="ipfs-share-cid" type="text" readonly placeholder="bafy…">' +
+			' <label>Sugarizer activity link</label>' +
+			' <input id="ipfs-share-activity-link" type="text" readonly placeholder=".../SocialCalc.activity/index.html?ipns=...">' +
 			' <div class="ipfs-share-actions">' +
-			'  <button type="button" id="ipfs-share-publish">Publish sheet</button>' +
-			'  <button type="button" id="ipfs-share-fetch">Fetch from IPFS</button>' +
+			'  <button type="button" id="ipfs-share-publish">Publish / Update</button>' +
+			'  <button type="button" id="ipfs-share-fetch">Fetch latest</button>' +
 			'  <button type="button" id="ipfs-share-copy">Copy link</button>' +
 			'  <button type="button" id="ipfs-share-close">Close</button>' +
 			' </div>' +
@@ -83,8 +89,9 @@ define(["activity/ipfs-meshkit"], function (ipfsMeshkit) {
 		document.body.appendChild(panel);
 
 		statusEl = document.getElementById("ipfs-share-status");
-		cidInput = document.getElementById("ipfs-share-cid");
+		shareInput = document.getElementById("ipfs-share-ipns");
 		linkInput = document.getElementById("ipfs-share-link");
+		cidInput = document.getElementById("ipfs-share-cid");
 		activityLinkInput = document.getElementById("ipfs-share-activity-link");
 
 		panel.querySelector(".ipfs-share-backdrop").addEventListener("click", hide);
@@ -93,11 +100,11 @@ define(["activity/ipfs-meshkit"], function (ipfsMeshkit) {
 		document.getElementById("ipfs-share-copy").addEventListener("click", onCopyClick);
 		document.getElementById("ipfs-share-fetch").addEventListener("click", onFetchClick);
 
-		cidInput.readOnly = false;
-		cidInput.removeAttribute("readonly");
-		wireInputFocus(cidInput);
+		shareInput.readOnly = false;
+		shareInput.removeAttribute("readonly");
+		wireInputFocus(shareInput);
 
-		cidInput.addEventListener("keydown", function (event) {
+		shareInput.addEventListener("keydown", function (event) {
 			event.stopPropagation();
 			if (event.key === "Enter") {
 				onFetchClick();
@@ -119,22 +126,42 @@ define(["activity/ipfs-meshkit"], function (ipfsMeshkit) {
 		statusEl.className = "ipfs-share-status" + (isError ? " ipfs-share-error" : "");
 	}
 
-	function show(getSaveText, loadSpreadsheet, existingCid) {
+	function fillPublishedFields(result) {
+		shareInput.value = result.ipnsName;
+		linkInput.value = ipfsMeshkit.makeShareLink(result.ipnsName);
+		cidInput.value = result.cid;
+		activityLinkInput.value = makeActivityLink(result.ipnsName);
+	}
+
+	function show(getSaveText, loadSpreadsheet, existingShare) {
 		ensurePanel();
 		onLoadCallback = loadSpreadsheet;
 		panel._getSaveText = getSaveText;
 		panel.style.display = "block";
-		cidInput.readOnly = false;
-		cidInput.removeAttribute("readonly");
-		cidInput.disabled = false;
-		cidInput.value = existingCid || "";
-		linkInput.value = existingCid ? ipfsMeshkit.makeShareLink(existingCid) : "";
-		activityLinkInput.value = existingCid ? makeActivityLink(existingCid) : "";
+
+		var ipnsName = "";
+		var latestCid = "";
+		if (existingShare) {
+			if (typeof existingShare === "string") {
+				ipnsName = ipfsMeshkit.parseIpns(existingShare) || existingShare;
+			} else {
+				ipnsName = existingShare.ipnsName || "";
+				latestCid = existingShare.cid || "";
+			}
+		}
+		if (!ipnsName) {
+			ipnsName = ipfsMeshkit.getStoredIpnsName();
+		}
+
+		shareInput.value = ipnsName;
+		linkInput.value = ipnsName ? ipfsMeshkit.makeShareLink(ipnsName) : "";
+		cidInput.value = latestCid;
+		activityLinkInput.value = ipnsName ? makeActivityLink(ipnsName) : "";
 
 		setTimeout(function () {
-			cidInput.focus();
+			shareInput.focus();
 			if (typeof SocialCalc !== "undefined" && SocialCalc.CmdGotFocus) {
-				SocialCalc.CmdGotFocus(cidInput);
+				SocialCalc.CmdGotFocus(shareInput);
 			}
 		}, 0);
 
@@ -165,24 +192,27 @@ define(["activity/ipfs-meshkit"], function (ipfsMeshkit) {
 			setStatus("Nothing to publish (empty spreadsheet).", true);
 			return;
 		}
-		setStatus("Publishing via Meshkit (upload + pin)…", false);
-		ipfsMeshkit.publishSpreadsheet(text, function (err, cid) {
+		setStatus("Publishing to IPNS (upload + pin + publish)…", false);
+		var options = {};
+		var storedKey = ipfsMeshkit.getStoredIpnsKey();
+		if (storedKey) {
+			options.key = storedKey;
+		}
+		ipfsMeshkit.publishSpreadsheet(text, options, function (err, result) {
 			if (err) {
 				setStatus("Publish failed: " + err.message, true);
 				return;
 			}
-			cidInput.value = cid;
-			linkInput.value = ipfsMeshkit.makeShareLink(cid);
-			activityLinkInput.value = makeActivityLink(cid);
-			setStatus("Published on IPFS. Share the link or CID with others on the mesh.", false);
+			fillPublishedFields(result);
+			setStatus("Published to IPNS. Re-publish after edits — link stays the same.", false);
 			if (panel.onPublished) {
-				panel.onPublished(cid);
+				panel.onPublished(result);
 			}
 		});
 	}
 
 	function onCopyClick() {
-		var value = activityLinkInput.value || linkInput.value || cidInput.value;
+		var value = activityLinkInput.value || linkInput.value || shareInput.value;
 		if (!value) {
 			setStatus("Nothing to copy yet. Publish first.", true);
 			return;
@@ -203,15 +233,17 @@ define(["activity/ipfs-meshkit"], function (ipfsMeshkit) {
 	}
 
 	function onFetchClick() {
-		var raw = (cidInput.value || linkInput.value || activityLinkInput.value || "").trim();
-		var cid = ipfsMeshkit.parseCid(raw);
-		if (!cid) {
-			setStatus("Enter a CID, gateway link, or activity link to fetch.", true);
+		var raw = (shareInput.value || linkInput.value || activityLinkInput.value || "").trim();
+		var target = ipfsMeshkit.parseShareTarget(raw);
+		if (!target) {
+			setStatus("Enter an IPNS name, link, or legacy CID to fetch.", true);
 			return;
 		}
-		cidInput.value = cid;
-		setStatus("Fetching from IPFS via Meshkit (retrieve + pin)…", false);
-		ipfsMeshkit.fetchSpreadsheet(cid, function (err, text) {
+		if (target.type === "ipns") {
+			shareInput.value = target.value;
+		}
+		setStatus("Fetching latest from IPFS via Meshkit…", false);
+		ipfsMeshkit.fetchSpreadsheet(raw, function (err, text) {
 			if (err) {
 				setStatus("Fetch failed: " + err.message, true);
 				return;
@@ -219,17 +251,22 @@ define(["activity/ipfs-meshkit"], function (ipfsMeshkit) {
 			if (onLoadCallback) {
 				onLoadCallback(text);
 			}
-			linkInput.value = ipfsMeshkit.makeShareLink(cid);
-			activityLinkInput.value = makeActivityLink(cid);
+			if (target.type === "ipns") {
+				linkInput.value = ipfsMeshkit.makeShareLink(target.value);
+				activityLinkInput.value = makeActivityLink(target.value);
+			}
 			setStatus("Spreadsheet fetched from IPFS.", false);
 			if (panel.onLoaded) {
-				panel.onLoaded(cid);
+				panel.onLoaded({
+					ipnsName: target.type === "ipns" ? target.value : "",
+					cid: target.type === "cid" ? target.value : cidInput.value
+				});
 			}
 		});
 	}
 
-	function loadCidSilently(cid, loadSpreadsheet, callback) {
-		ipfsMeshkit.fetchSpreadsheet(cid, function (err, text) {
+	function loadShareSilently(shareTarget, loadSpreadsheet, callback) {
+		ipfsMeshkit.fetchSpreadsheet(shareTarget, function (err, text) {
 			if (err) {
 				if (callback) {
 					callback(err);
@@ -238,7 +275,11 @@ define(["activity/ipfs-meshkit"], function (ipfsMeshkit) {
 			}
 			loadSpreadsheet(text);
 			if (callback) {
-				callback(null, cid);
+				var target = ipfsMeshkit.parseShareTarget(shareTarget);
+				callback(null, {
+					ipnsName: target && target.type === "ipns" ? target.value : "",
+					cid: target && target.type === "cid" ? target.value : ""
+				});
 			}
 		});
 	}
@@ -246,7 +287,8 @@ define(["activity/ipfs-meshkit"], function (ipfsMeshkit) {
 	return {
 		show: show,
 		hide: hide,
-		loadCidSilently: loadCidSilently,
+		loadShareSilently: loadShareSilently,
+		loadCidSilently: loadShareSilently,
 		setOnPublished: function (fn) {
 			ensurePanel();
 			panel.onPublished = fn;

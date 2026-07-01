@@ -3,8 +3,11 @@ define(["meshkit/meshkit"], function (meshkitCore) {
 	"use strict";
 
 	var Meshkit = meshkitCore.Meshkit;
+	var IPNS_TTL_FAST = meshkitCore.IPNS_TTL_FAST;
 	var DEFAULT_NODES = ["http://127.0.0.1:5001"];
 	var DEFAULT_GATEWAY = "http://127.0.0.1:8080";
+	var STORAGE_KEY = "socialcalc_ipns_key";
+	var STORAGE_NAME = "socialcalc_ipns_name";
 	var meshkitInstance = null;
 	var textEncoder = typeof TextEncoder !== "undefined" ? new TextEncoder() : null;
 	var textDecoder = typeof TextDecoder !== "undefined" ? new TextDecoder("utf-8") : null;
@@ -38,6 +41,13 @@ define(["meshkit/meshkit"], function (meshkitCore) {
 		return result;
 	}
 
+	function randomId() {
+		if (typeof crypto !== "undefined" && crypto.randomUUID) {
+			return crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+		}
+		return String(Date.now()) + String(Math.floor(Math.random() * 100000));
+	}
+
 	function getGatewayUrl() {
 		try {
 			return localStorage.getItem("socialcalc_meshkit_gateway")
@@ -67,6 +77,35 @@ define(["meshkit/meshkit"], function (meshkitCore) {
 		return DEFAULT_NODES.slice();
 	}
 
+	function getStoredIpnsKey() {
+		try {
+			return localStorage.getItem(STORAGE_KEY) || "";
+		} catch (e) {
+			return "";
+		}
+	}
+
+	function setStoredIpns(key, name) {
+		try {
+			if (key) {
+				localStorage.setItem(STORAGE_KEY, key);
+			}
+			if (name) {
+				localStorage.setItem(STORAGE_NAME, name);
+			}
+		} catch (e) {
+			// ignore quota errors
+		}
+	}
+
+	function getStoredIpnsName() {
+		try {
+			return localStorage.getItem(STORAGE_NAME) || "";
+		} catch (e) {
+			return "";
+		}
+	}
+
 	function resetMeshkit() {
 		meshkitInstance = null;
 	}
@@ -85,6 +124,18 @@ define(["meshkit/meshkit"], function (meshkitCore) {
 		});
 	}
 
+	function ensureIpnsKey(meshkit, keyLabel) {
+		return meshkit.generateKey(keyLabel).catch(function () {
+			return meshkit.listKeys().then(function (keys) {
+				var found = keys.filter(function (k) { return k.name === keyLabel; })[0];
+				if (found) {
+					return found;
+				}
+				throw new Error("Could not create or find IPNS key: " + keyLabel);
+			});
+		});
+	}
+
 	function checkDaemon(callback) {
 		getMeshkit(function (err, meshkit) {
 			if (err) {
@@ -96,23 +147,42 @@ define(["meshkit/meshkit"], function (meshkitCore) {
 		});
 	}
 
-	function publishSpreadsheet(text, callback) {
+	function publishSpreadsheet(text, options, callback) {
+		if (typeof options === "function") {
+			callback = options;
+			options = {};
+		}
+		options = options || {};
+
 		getMeshkit(function (err, meshkit) {
 			if (err) {
 				callback(err);
 				return;
 			}
-			meshkit.upload(encodeText(text)).then(function (cid) {
+
+			var keyLabel = options.key || getStoredIpnsKey() || ("socialcalc-" + (options.sheetId || randomId()));
+
+			ensureIpnsKey(meshkit, keyLabel).then(function () {
+				return meshkit.upload(encodeText(text));
+			}).then(function (cid) {
 				return meshkit.pin(cid).then(function () { return cid; });
 			}).then(function (cid) {
-				callback(null, cid);
-			}).catch(function (uploadErr) {
-				callback(uploadErr);
+				return meshkit.publishName(cid, {
+					key: keyLabel,
+					ttl: IPNS_TTL_FAST
+				}).then(function (result) {
+					return { ipnsName: result.name, cid: cid, key: keyLabel };
+				});
+			}).then(function (result) {
+				setStoredIpns(result.key, result.ipnsName);
+				callback(null, result);
+			}).catch(function (publishErr) {
+				callback(publishErr);
 			});
 		});
 	}
 
-	function fetchViaGateway(cid, callback) {
+	function fetchViaGatewayIpfs(cid, callback) {
 		var gateway = getGatewayUrl().replace(/\/$/, "");
 		var url = gateway + "/ipfs/" + encodeURIComponent(cid);
 		fetch(url).then(function (response) {
@@ -127,16 +197,25 @@ define(["meshkit/meshkit"], function (meshkitCore) {
 		});
 	}
 
-	function fetchSpreadsheet(rawCid, callback) {
-		var cid = parseCid(rawCid);
-		if (!cid) {
-			callback(new Error("No CID provided"));
-			return;
-		}
+	function fetchViaGatewayIpns(name, callback) {
+		var gateway = getGatewayUrl().replace(/\/$/, "");
+		var url = gateway + "/ipns/" + encodeURIComponent(name);
+		fetch(url).then(function (response) {
+			if (!response.ok) {
+				throw new Error("Gateway IPNS fetch failed (" + response.status + ")");
+			}
+			return response.text();
+		}).then(function (text) {
+			callback(null, text);
+		}).catch(function (err) {
+			callback(err);
+		});
+	}
 
+	function fetchByCid(cid, callback) {
 		getMeshkit(function (err, meshkit) {
 			if (err) {
-				fetchViaGateway(cid, callback);
+				fetchViaGatewayIpfs(cid, callback);
 				return;
 			}
 			meshkit.retrieve(cid).then(function (bytes) {
@@ -144,49 +223,127 @@ define(["meshkit/meshkit"], function (meshkitCore) {
 			}).then(function (bytes) {
 				callback(null, decodeText(bytes));
 			}).catch(function (retrieveErr) {
-				fetchViaGateway(cid, function (gatewayErr, text) {
-					if (gatewayErr) {
-						callback(retrieveErr || gatewayErr);
-						return;
-					}
-					callback(null, text);
+				fetchViaGatewayIpfs(cid, function (gatewayErr, text) {
+					callback(gatewayErr ? (retrieveErr || gatewayErr) : null, text);
 				});
 			});
 		});
 	}
 
-	function makeShareLink(cid) {
+	function fetchByIpns(name, callback) {
+		getMeshkit(function (err, meshkit) {
+			if (err) {
+				fetchViaGatewayIpns(name, callback);
+				return;
+			}
+			meshkit.resolveAndRetrieve(name, { nocache: true }).then(function (bytes) {
+				callback(null, decodeText(bytes));
+			}).catch(function (retrieveErr) {
+				fetchViaGatewayIpns(name, function (gatewayErr, text) {
+					callback(gatewayErr ? (retrieveErr || gatewayErr) : null, text);
+				});
+			});
+		});
+	}
+
+	function parseShareTarget(input) {
+		var value = (input || "").trim();
+		if (!value) {
+			return null;
+		}
+
+		var match = /[?&]ipns=([^&#]+)/i.exec(value);
+		if (match) {
+			return { type: "ipns", value: decodeURIComponent(match[1].replace(/\+/g, " ")) };
+		}
+
+		match = /\/ipns\/([^/?#]+)/i.exec(value);
+		if (match) {
+			return { type: "ipns", value: match[1] };
+		}
+
+		match = /^ipns:\/\/([^/?#]+)/i.exec(value);
+		if (match) {
+			return { type: "ipns", value: match[1] };
+		}
+
+		match = /[?&]cid=([^&#]+)/i.exec(value);
+		if (match) {
+			return { type: "cid", value: decodeURIComponent(match[1].replace(/\+/g, " ")) };
+		}
+
+		match = /\/ipfs\/([^/?#]+)/i.exec(value);
+		if (match) {
+			return { type: "cid", value: match[1] };
+		}
+
+		match = /^ipfs:\/\/([^/?#]+)/i.exec(value);
+		if (match) {
+			return { type: "cid", value: match[1] };
+		}
+
+		if (/^(Qm|baf)/i.test(value)) {
+			return { type: "cid", value: value };
+		}
+
+		if (/^(k51|Qm)/i.test(value) || value.indexOf("12D3") === 0) {
+			return { type: "ipns", value: value };
+		}
+
+		return { type: "cid", value: value };
+	}
+
+	function fetchSpreadsheet(raw, callback) {
+		var target = parseShareTarget(raw);
+		if (!target) {
+			callback(new Error("No CID or IPNS name provided"));
+			return;
+		}
+		if (target.type === "ipns") {
+			fetchByIpns(target.value, callback);
+		} else {
+			fetchByCid(target.value, callback);
+		}
+	}
+
+	function makeShareLink(ipnsName) {
+		return getGatewayUrl().replace(/\/$/, "") + "/ipns/" + ipnsName;
+	}
+
+	function makeIpfsLink(cid) {
 		return getGatewayUrl().replace(/\/$/, "") + "/ipfs/" + cid;
 	}
 
+	function makeActivityLink(ipnsName, origin, pathname) {
+		var base = (origin || "") + (pathname || "");
+		return base + "?ipns=" + encodeURIComponent(ipnsName);
+	}
+
 	function parseCid(input) {
-		var value = (input || "").trim();
-		if (!value) {
-			return "";
-		}
-		var match = /[?&]cid=([^&#]+)/i.exec(value);
-		if (match) {
-			return decodeURIComponent(match[1].replace(/\+/g, " "));
-		}
-		match = /\/ipfs\/([^/?#]+)/i.exec(value);
-		if (match) {
-			return match[1];
-		}
-		match = /^ipfs:\/\/([^/?#]+)/i.exec(value);
-		if (match) {
-			return match[1];
-		}
-		return value;
+		var target = parseShareTarget(input);
+		return target && target.type === "cid" ? target.value : "";
+	}
+
+	function parseIpns(input) {
+		var target = parseShareTarget(input);
+		return target && target.type === "ipns" ? target.value : "";
 	}
 
 	return {
 		getNodeUrls: getNodeUrls,
 		getGatewayUrl: getGatewayUrl,
+		getStoredIpnsKey: getStoredIpnsKey,
+		getStoredIpnsName: getStoredIpnsName,
+		setStoredIpns: setStoredIpns,
 		resetMeshkit: resetMeshkit,
 		checkDaemon: checkDaemon,
 		publishSpreadsheet: publishSpreadsheet,
 		fetchSpreadsheet: fetchSpreadsheet,
 		makeShareLink: makeShareLink,
-		parseCid: parseCid
+		makeIpfsLink: makeIpfsLink,
+		makeActivityLink: makeActivityLink,
+		parseShareTarget: parseShareTarget,
+		parseCid: parseCid,
+		parseIpns: parseIpns
 	};
 });

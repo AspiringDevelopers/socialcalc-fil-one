@@ -71,6 +71,7 @@
 	font-size: small;
 }
 
+#ipfs-share-ipns,
 #ipfs-share-cid {
 	background-color: #fff;
 	cursor: text;
@@ -78,7 +79,7 @@
 	user-select: text;
 }
 
-#ipfs-share-cid:focus {
+#ipfs-share-ipns:focus {
 	background-color: #fff;
 	border-color: #666;
 	outline: 1px solid #666;
