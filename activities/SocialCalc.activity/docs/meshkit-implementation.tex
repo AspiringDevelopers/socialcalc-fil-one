@@ -1,0 +1,33 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\title{\textbf{SocialCalc + IPFS Meshkit}}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{Overview}
+SocialCalc shares spreadsheets over IPFS using a local \textbf{Kubo} node and the \textbf{Meshkit} browser SDK with \textbf{IPNS} for stable, updatable links. No Sugarizer server is required for peer-to-peer sharing.
+
+\section*{How it works}
+
+\begin{center}
+  \includegraphics[width=\textwidth]{meshkit-flow.png}
+\end{center}
+
+\textbf{Publish:} Sheet $\rightarrow$ upload $\rightarrow$ pin $\rightarrow$ \texttt{name/publish} $\rightarrow$ stable \texttt{/ipns/<name>} link.
+
+\textbf{Update:} User clicks \textbf{Publish / Update} again after edits. Same IPNS link; new CID behind it.
+
+\textbf{Fetch:} User 2 opens \texttt{?ipns=<name>} or gateway link $\rightarrow$ \texttt{name/resolve} + retrieve (latest version).
+
+\noindent\textbf{Defaults:} API \texttt{127.0.0.1:5001}, gateway \texttt{127.0.0.1:8080}. Legacy \texttt{?cid=} links still work for immutable fetches.
+
+\vfill
+\small\textit{Files: \texttt{lib/meshkit/meshkit.js}, \texttt{js/ipfs-meshkit.js}, \texttt{js/ipfs-share-ui.js}, \texttt{js/activity.js}}
+
+\end{document}
