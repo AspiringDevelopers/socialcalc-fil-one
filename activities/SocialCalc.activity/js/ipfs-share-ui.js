@@ -243,7 +243,7 @@ define(["activity/ipfs-meshkit"], function (ipfsMeshkit) {
 			shareInput.value = target.value;
 		}
 		setStatus("Fetching latest from IPFS via Meshkit…", false);
-		ipfsMeshkit.fetchSpreadsheet(raw, function (err, text) {
+		ipfsMeshkit.fetchSpreadsheet(raw, { latest: true }, function (err, text) {
 			if (err) {
 				setStatus("Fetch failed: " + err.message, true);
 				return;
@@ -265,8 +265,8 @@ define(["activity/ipfs-meshkit"], function (ipfsMeshkit) {
 		});
 	}
 
-	function loadShareSilently(shareTarget, loadSpreadsheet, callback) {
-		ipfsMeshkit.fetchSpreadsheet(shareTarget, function (err, text) {
+	function loadShareSilently(shareTarget, loadSpreadsheet, callback, options) {
+		ipfsMeshkit.fetchSpreadsheet(shareTarget, options || {}, function (err, text) {
 			if (err) {
 				if (callback) {
 					callback(err);
