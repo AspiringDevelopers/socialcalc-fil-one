@@ -122,7 +122,7 @@ define(function () {
 				arg: toIpnsPath(name),
 				recursive: options.recursive,
 				nocache: options.nocache,
-				stream: true
+				stream: options.nocache ? true : false
 			});
 			return post("/api/v0/name/resolve" + query)
 				.then(function (response) { return response.text(); })

@@ -151,7 +151,7 @@ define(["sugar-web/activity/activity", "sugar-web/env", "activity/ipfs-meshkit",
 				});
 			};
 
-			var loadFromUrl = function (target) {
+			var loadFromUrl = function (target, fetchOptions) {
 				ipfsShareUi.loadShareSilently(target, function (text) {
 					journalLoaded = true;
 					loadSpreadsheet(text);
@@ -164,11 +164,11 @@ define(["sugar-web/activity/activity", "sugar-web/env", "activity/ipfs-meshkit",
 					if (result) {
 						updateCurrentShare(result);
 					}
-				});
+				}, fetchOptions);
 			};
 
 			if (currentIpnsName) {
-				loadFromUrl(currentIpnsName);
+				loadFromUrl(currentIpnsName, { hintCid: currentIpfsCid || "" });
 			} else if (currentIpfsCid) {
 				loadFromUrl(currentIpfsCid);
 			} else {

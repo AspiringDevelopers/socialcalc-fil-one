@@ -212,6 +212,37 @@ define(["meshkit/meshkit"], function (meshkitCore) {
 		});
 	}
 
+	function raceFetch(callbacks, done) {
+		var settled = false;
+		var pending = callbacks.length;
+		var errors = [];
+
+		if (!pending) {
+			done(new Error("No fetch methods available"));
+			return;
+		}
+
+		callbacks.forEach(function (run) {
+			run(function (err, text) {
+				if (settled) {
+					return;
+				}
+				if (!err && text != null) {
+					settled = true;
+					done(null, text);
+					return;
+				}
+				if (err) {
+					errors.push(err);
+				}
+				pending -= 1;
+				if (pending === 0 && !settled) {
+					done(errors[0] || new Error("Fetch failed"));
+				}
+			});
+		});
+	}
+
 	function fetchByCid(cid, callback) {
 		getMeshkit(function (err, meshkit) {
 			if (err) {
@@ -219,8 +250,6 @@ define(["meshkit/meshkit"], function (meshkitCore) {
 				return;
 			}
 			meshkit.retrieve(cid).then(function (bytes) {
-				return meshkit.pin(cid).then(function () { return bytes; });
-			}).then(function (bytes) {
 				callback(null, decodeText(bytes));
 			}).catch(function (retrieveErr) {
 				fetchViaGatewayIpfs(cid, function (gatewayErr, text) {
@@ -230,20 +259,59 @@ define(["meshkit/meshkit"], function (meshkitCore) {
 		});
 	}
 
-	function fetchByIpns(name, callback) {
-		getMeshkit(function (err, meshkit) {
-			if (err) {
-				fetchViaGatewayIpns(name, callback);
-				return;
+	function fetchByIpns(name, options, callback) {
+		if (typeof options === "function") {
+			callback = options;
+			options = {};
+		}
+		options = options || {};
+		var latest = !!options.latest;
+		var resolveOpts = { nocache: latest };
+
+		if (latest) {
+			getMeshkit(function (err, meshkit) {
+				if (err) {
+					fetchViaGatewayIpns(name, callback);
+					return;
+				}
+				meshkit.resolveAndRetrieve(name, resolveOpts).then(function (bytes) {
+					callback(null, decodeText(bytes));
+				}).catch(function (retrieveErr) {
+					fetchViaGatewayIpns(name, function (gatewayErr, text) {
+						callback(gatewayErr ? (retrieveErr || gatewayErr) : null, text);
+					});
+				});
+			});
+			return;
+		}
+
+		var runners = [
+			function (next) {
+				fetchViaGatewayIpns(name, next);
 			}
-			meshkit.resolveAndRetrieve(name, { nocache: true }).then(function (bytes) {
-				callback(null, decodeText(bytes));
-			}).catch(function (retrieveErr) {
-				fetchViaGatewayIpns(name, function (gatewayErr, text) {
-					callback(gatewayErr ? (retrieveErr || gatewayErr) : null, text);
+		];
+
+		if (options.hintCid) {
+			runners.push(function (next) {
+				fetchByCid(options.hintCid, next);
+			});
+		}
+
+		runners.push(function (next) {
+			getMeshkit(function (err, meshkit) {
+				if (err) {
+					next(err);
+					return;
+				}
+				meshkit.resolveAndRetrieve(name, resolveOpts).then(function (bytes) {
+					next(null, decodeText(bytes));
+				}).catch(function (retrieveErr) {
+					next(retrieveErr);
 				});
 			});
 		});
+
+		raceFetch(runners, callback);
 	}
 
 	function parseShareTarget(input) {
@@ -293,14 +361,20 @@ define(["meshkit/meshkit"], function (meshkitCore) {
 		return { type: "cid", value: value };
 	}
 
-	function fetchSpreadsheet(raw, callback) {
+	function fetchSpreadsheet(raw, options, callback) {
+		if (typeof options === "function") {
+			callback = options;
+			options = {};
+		}
+		options = options || {};
+
 		var target = parseShareTarget(raw);
 		if (!target) {
 			callback(new Error("No CID or IPNS name provided"));
 			return;
 		}
 		if (target.type === "ipns") {
-			fetchByIpns(target.value, callback);
+			fetchByIpns(target.value, options, callback);
 		} else {
 			fetchByCid(target.value, callback);
 		}
