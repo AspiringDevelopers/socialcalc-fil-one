@@ -20,11 +20,28 @@
 <script type="text/javascript" src="lib/socialcalc/socialcalcspreadsheetcontrol.js"></script>
 <script data-main="js/loader" src="lib/require.js"></script>
 <script type="text/javascript" src="../../cordova.js"></script>
+<!-- Filecoin / Meshkit S3 integration -->
+<script type="text/javascript" src="lib/meshkit-browser.js"></script>
 </head>
 
 <body onresize="if (window.spreadsheet) { spreadsheet.DoOnResize(); }">
 <div id="main-toolbar" class="toolbar">
 	<button class="toolbutton" id="activity-button" title="SocialCalc"></button>
+
+	<!-- Filecoin S3 toolbar buttons -->
+	<div id="fc-toolbar-group">
+		<img src="images/filecoin.png" id="fc-toolbar-logo" alt="Filecoin" />
+		<button id="fc-save-btn" class="fc-toolbar-btn" title="Save spreadsheet to your Filecoin S3 bucket">
+			Save to Filecoin
+		</button>
+		<button id="fc-load-btn" class="fc-toolbar-btn" title="Load a spreadsheet from your Filecoin S3 bucket">
+			Load from Filecoin
+		</button>
+		<button id="fc-settings-btn" class="fc-toolbar-btn fc-settings-icon" title="Configure Filecoin S3 credentials">
+			&#9881; Settings
+		</button>
+	</div>
+
 	<button class="toolbutton pull-right" id="stop-button" title="Stop"></button>
 </div>
 
@@ -33,7 +50,116 @@
 	<div id="msg" onclick="this.innerHTML='&nbsp;';"></div>
 </div>
 
+<!-- ═══════════════════════════════════════════════════════════════
+     FILECOIN SETTINGS MODAL
+═══════════════════════════════════════════════════════════════ -->
+<div id="fc-settings-overlay" class="fc-overlay" style="display:none;">
+	<div class="fc-dialog" role="dialog" aria-labelledby="fc-settings-title">
+		<div class="fc-dialog-header">
+			<img src="images/filecoin.png" class="fc-dialog-logo" alt="" /><span id="fc-settings-title">Filecoin S3 Settings</span>
+		</div>
+		<div class="fc-dialog-body">
+			<p class="fc-hint">
+				Connect SocialCalc to your Filecoin-compatible S3 bucket
+				(fil.one, Lighthouse, Filebase, 4EVERLAND, etc.).
+				Credentials are stored locally in your browser.
+			</p>
+			<label class="fc-label" for="fc-access-key">Access Key ID <span class="fc-required">*</span></label>
+			<input class="fc-input" id="fc-access-key" type="text" placeholder="e.g. FHXXXXXXXXXXXXXXXX" autocomplete="off" />
+
+			<label class="fc-label" for="fc-secret-key">Secret Access Key <span class="fc-required">*</span></label>
+			<input class="fc-input" id="fc-secret-key" type="password" placeholder="Your secret key" autocomplete="off" />
+
+			<label class="fc-label" for="fc-bucket">Bucket Name <span class="fc-required">*</span></label>
+			<input class="fc-input" id="fc-bucket" type="text" placeholder="e.g. sugarizer" autocomplete="off" />
+
+			<label class="fc-label" for="fc-endpoint">Endpoint URL <span class="fc-required">*</span></label>
+			<input class="fc-input" id="fc-endpoint" type="url" placeholder="https://us-east-1.s3.fil.one" autocomplete="off" />
+			<p class="fc-hint fc-hint-small" style="margin-top:4px;">
+				Must match your bucket's region. Check your dashboard for the region
+				(e.g. us-east-1 &rarr; https://us-east-1.s3.fil.one).
+			</p>
+
+			<div id="fc-status" class="fc-status" style="display:none;"></div>
+		</div>
+		<div class="fc-dialog-footer fc-settings-footer">
+			<button class="fc-btn fc-btn-danger" id="fc-settings-clear">Clear</button>
+			<div class="fc-footer-right">
+				<button class="fc-btn fc-btn-secondary" id="fc-settings-test">Test Connection</button>
+				<button class="fc-btn fc-btn-secondary" id="fc-settings-cancel">Cancel</button>
+				<button class="fc-btn fc-btn-primary" id="fc-settings-save">Save</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SAVE AS DIALOG  (filename input — replaces prompt())
+═══════════════════════════════════════════════════════════════ -->
+<div id="fc-saveas-overlay" class="fc-overlay" style="display:none;">
+	<div class="fc-dialog" role="dialog" aria-labelledby="fc-saveas-title">
+		<div class="fc-dialog-header">
+			<img src="images/filecoin.png" class="fc-dialog-logo" alt="" /><span id="fc-saveas-title">Save to Filecoin</span>
+		</div>
+		<div class="fc-dialog-body">
+			<label class="fc-label" for="fc-saveas-input">File name <span class="fc-required">*</span></label>
+			<input class="fc-input" id="fc-saveas-input" type="text" placeholder="my-spreadsheet.sc" autocomplete="off" />
+		</div>
+		<div class="fc-dialog-footer">
+			<button class="fc-btn fc-btn-secondary" id="fc-saveas-cancel">Cancel</button>
+			<button class="fc-btn fc-btn-primary" id="fc-saveas-confirm">Upload</button>
+		</div>
+	</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     SAVE RESULT MODAL  (shows CID after a successful upload)
+═══════════════════════════════════════════════════════════════ -->
+<div id="fc-result-overlay" class="fc-overlay" style="display:none;">
+	<div class="fc-dialog" role="dialog" aria-labelledby="fc-result-title">
+		<div class="fc-dialog-header fc-dialog-header-success">
+			<img src="images/filecoin.png" class="fc-dialog-logo" alt="" /><span id="fc-result-title">Saved to Filecoin</span>
+		</div>
+		<div class="fc-dialog-body">
+			<p class="fc-hint">Your spreadsheet has been uploaded to your Filecoin S3 bucket.</p>
+			<label class="fc-label">File name</label>
+			<div class="fc-cid-box" id="fc-result-name"></div>
+			<label class="fc-label">Content ID (CID)</label>
+			<div class="fc-cid-box fc-cid-mono" id="fc-result-cid"></div>
+			<p class="fc-hint fc-hint-small">Keep this CID — you need it to retrieve the file if your bucket listing is unavailable.</p>
+		</div>
+		<div class="fc-dialog-footer">
+			<button class="fc-btn fc-btn-secondary" id="fc-copy-btn">Copy CID</button>
+			<button class="fc-btn fc-btn-primary" id="fc-result-close">Close</button>
+		</div>
+	</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     LOAD DIALOG  (lists bucket files + manual CID input)
+═══════════════════════════════════════════════════════════════ -->
+<div id="fc-load-overlay" class="fc-overlay" style="display:none;">
+	<div class="fc-dialog fc-dialog-wide" role="dialog" aria-labelledby="fc-load-title">
+		<div class="fc-dialog-header">
+			<img src="images/filecoin.png" class="fc-dialog-logo" alt="" /><span id="fc-load-title">Load from Filecoin</span>
+		</div>
+		<div class="fc-dialog-body">
+			<p class="fc-hint">Select a file from your bucket or paste a CID to load directly.</p>
+			<ul id="fc-file-list" class="fc-file-list">
+				<li class="fc-list-loading">Loading…</li>
+			</ul>
+			<label class="fc-label" for="fc-load-cid-input">CID (select above or paste here)</label>
+			<input class="fc-input fc-cid-mono" id="fc-load-cid-input" type="text" placeholder="bafkrei…" autocomplete="off" />
+		</div>
+		<div class="fc-dialog-footer">
+			<button class="fc-btn fc-btn-secondary" id="fc-load-cancel">Cancel</button>
+			<button class="fc-btn fc-btn-primary" id="fc-load-confirm-btn">Load</button>
+		</div>
+	</div>
+</div>
+
 <script type="text/javascript" src="js/socialcalc-init.js"></script>
+<script type="text/javascript" src="js/filecoin-storage.js"></script>
 </body>
 
 </html>

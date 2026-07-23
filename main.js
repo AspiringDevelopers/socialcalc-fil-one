@@ -125,7 +125,7 @@ function createWindow() {
 		fullscreen: frameless,
 		frame: !frameless,
 		webPreferences: {
-			webSecurity: true,
+			webSecurity: false,
 			contextIsolation: true,
 			nodeIntegration: false,
 			preload: path.join(__dirname, "preload.js"),
