@@ -696,7 +696,13 @@ function setupIpfsShareToolbarButton(spreadsheet) {
    SocialCalc.Popup.LocalizeString = SocialCalc.LocalizeString;
 
    applyClassicWhiteThemeConstants();
-   
+
+   // Fix: override the defaultImagePrefix constant so TableEditor also uses
+   // lib/socialcalc/images/ instead of the hardcoded "images/sc-" default
+   SocialCalc.Constants.defaultImagePrefix = "lib/socialcalc/images/sc-";
+   SocialCalc.Constants.defaultCommentStyle = SocialCalc.Constants.defaultCommentStyle
+      .replace("images/sc-", "lib/socialcalc/images/sc-");
+
    // Create the spreadsheet control, but don't initialize yet
 
    var spreadsheet = new SocialCalc.SpreadsheetControl();

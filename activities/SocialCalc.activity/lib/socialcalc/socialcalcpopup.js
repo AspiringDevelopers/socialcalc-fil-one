@@ -65,7 +65,7 @@
    // Other values used by the Popup system
    //
 
-   SocialCalc.Popup.imagePrefix = "images/sc-"; // image prefix
+   SocialCalc.Popup.imagePrefix = "lib/socialcalc/images/sc-"; // image prefix
 
    // Override this for localization
 
