@@ -1,7 +1,8 @@
 requirejs.config({
     baseUrl: "lib",
     paths: {
-        activity: "../js"
+        activity: "../js",
+        meshkit: "meshkit"
     }
 });
 

@@ -672,6 +672,25 @@ function applyActivityToolbarImages(spreadsheet) {
    }
 }
 
+function setupIpfsShareToolbarButton(spreadsheet) {
+   var tools = document.getElementById(spreadsheet.idPrefix + "edittools");
+   if (!tools || document.getElementById(spreadsheet.idPrefix + "button_ipfs")) {
+      return;
+   }
+   var btn = document.createElement("span");
+   btn.id = spreadsheet.idPrefix + "button_ipfs";
+   btn.className = "sc-ipfs-share-btn";
+   btn.title = "Share via IPFS (Meshkit)";
+   btn.textContent = "IPFS";
+   btn.addEventListener("click", function () {
+      var topBtn = document.getElementById("ipfs-share-button");
+      if (topBtn) {
+         topBtn.click();
+      }
+   });
+   tools.appendChild(btn);
+}
+
    // Make socialcalcpopup.js localizable (it doesn't assume SocialCalc.Constants)
 
    SocialCalc.Popup.LocalizeString = SocialCalc.LocalizeString;
@@ -705,6 +724,7 @@ function applyActivityToolbarImages(spreadsheet) {
    applyWhiteToolbarButtons(spreadsheet);
    setupFormulaBarWithSearch(spreadsheet);
    applyWhiteChromeStyles(spreadsheet);
+   setupIpfsShareToolbarButton(spreadsheet);
    spreadsheet.ExecuteCommand('redisplay', '');
    
      // Done initialization

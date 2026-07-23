@@ -1,10 +1,111 @@
 #main-toolbar #activity-button {
-
 	background-image: url(../activity/activity-icon.svg);
-
 }
 
+#main-toolbar #ipfs-share-button {
+	background-image: url(../images/ipfs.png);
+}
 
+#ipfs-share-panel {
+	position: fixed;
+	inset: 0;
+	z-index: 10000;
+}
+
+.ipfs-share-backdrop {
+	position: absolute;
+	inset: 0;
+	background: rgba(0, 0, 0, 0.35);
+	z-index: 0;
+}
+
+.ipfs-share-dialog {
+	position: relative;
+	max-width: 520px;
+	margin: 8vh auto 0;
+	padding: 16px 18px;
+	background: #fff;
+	border: 1px solid #ccc;
+	border-radius: 6px;
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+	font-family: sans-serif;
+	font-size: small;
+	z-index: 2;
+	pointer-events: auto;
+}
+
+.ipfs-share-dialog h3 {
+	margin: 0 0 8px;
+	font-size: 16px;
+}
+
+.ipfs-share-hint {
+	margin: 0 0 10px;
+	color: #555;
+}
+
+.ipfs-share-status {
+	margin: 0 0 10px;
+	padding: 6px 8px;
+	background: #f0f8f0;
+	border-radius: 3px;
+}
+
+.ipfs-share-status.ipfs-share-error {
+	background: #fff0f0;
+	color: #a00;
+}
+
+.ipfs-share-dialog label {
+	display: block;
+	margin: 8px 0 4px;
+	font-weight: bold;
+}
+
+.ipfs-share-dialog input[type="text"] {
+	width: 100%;
+	box-sizing: border-box;
+	padding: 6px 8px;
+	border: 1px solid #ccc;
+	border-radius: 3px;
+	font-size: small;
+}
+
+#ipfs-share-ipns,
+#ipfs-share-cid {
+	background-color: #fff;
+	cursor: text;
+	-webkit-user-select: text;
+	user-select: text;
+}
+
+#ipfs-share-ipns:focus {
+	background-color: #fff;
+	border-color: #666;
+	outline: 1px solid #666;
+}
+
+.ipfs-share-dialog input[readonly] {
+	background-color: #f5f5f5;
+	cursor: default;
+}
+
+.ipfs-share-actions {
+	margin-top: 14px;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.ipfs-share-actions button {
+	padding: 6px 12px;
+	font-size: small;
+	cursor: pointer;
+}
+
+.ipfs-share-actions button#ipfs-share-fetch {
+	font-weight: bold;
+}
 
 html, body {
 
@@ -214,6 +315,30 @@ body {
 
 	background-color: #FFFFFF;
 
+}
+
+/* IPFS share on spreadsheet Edit toolbar (white row below tabs) */
+.sc-ipfs-share-btn {
+	display: inline-block;
+	vertical-align: bottom;
+	margin: 0 6px 0 10px;
+	padding: 5px 12px;
+	border: 1px solid #888;
+	border-radius: 4px;
+	background: linear-gradient(#f8f8f8, #e8e8e8);
+	color: #222;
+	font: bold 12px sans-serif;
+	cursor: pointer;
+	line-height: 1.2;
+}
+
+.sc-ipfs-share-btn:hover {
+	background: linear-gradient(#fff, #f0f0f0);
+	border-color: #555;
+}
+
+.sc-ipfs-share-btn:active {
+	background: #ddd;
 }
 
 

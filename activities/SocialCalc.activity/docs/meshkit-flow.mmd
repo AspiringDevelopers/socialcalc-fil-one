@@ -1,0 +1,36 @@
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#dbeafe', 'primaryBorderColor': '#2563eb', 'secondaryColor': '#dcfce7', 'tertiaryColor': '#fef3c7', 'lineColor': '#64748b'}}}%%
+flowchart TB
+    subgraph PUBLISH["  PUBLISH  "]
+        direction LR
+        U1(["User 1<br/>SocialCalc"])
+        MK1["Meshkit SDK<br/>upload + pin"]
+        K1["Kubo API<br/>127.0.0.1:5001"]
+        U1 -->|sheet save| MK1 --> K1
+    end
+
+    CID[("IPFS Network<br/>CID + gateway link")]
+
+    subgraph FETCH["  FETCH  "]
+        direction LR
+        K2["Kubo API"]
+        GW["Gateway fallback<br/>127.0.0.1:8080"]
+        MK2["Meshkit SDK<br/>retrieve + pin"]
+        U2(["User 2<br/>SocialCalc"])
+        MK2 --> K2
+        MK2 -.->|if API fails| GW
+        K2 --> U2
+        GW --> U2
+    end
+
+    K1 -->|stores| CID
+    CID -->|share link / ?cid=| MK2
+
+    classDef user fill:#dbeafe,stroke:#2563eb,stroke-width:2px
+    classDef sdk fill:#dcfce7,stroke:#16a34a,stroke-width:2px
+    classDef kubo fill:#fef3c7,stroke:#d97706,stroke-width:2px
+    classDef ipfs fill:#ede9fe,stroke:#7c3aed,stroke-width:2px
+
+    class U1,U2 user
+    class MK1,MK2 sdk
+    class K1,K2,GW kubo
+    class CID ipfs

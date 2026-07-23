@@ -1,4 +1,9 @@
-define(["sugar-web/activity/activity", "sugar-web/env"], function (activity, env) {
+define(["sugar-web/activity/activity", "sugar-web/env", "activity/ipfs-meshkit", "activity/ipfs-share-ui"], function (activity, env, ipfsMeshkit, ipfsShareUi) {
+
+	var getUrlParameter = function (name) {
+		var match = RegExp("[?&]" + name + "=([^&]*)").exec(window.location.search);
+		return match && decodeURIComponent(match[1].replace(/\+/g, " "));
+	};
 
 	var replaceAll = function (src, older, newer) {
 		while (src.indexOf(older) !== -1) {
@@ -59,11 +64,31 @@ define(["sugar-web/activity/activity", "sugar-web/env"], function (activity, env
 	var setupJournal = function () {
 		var datastore = activity.getDatastoreObject();
 		var journalLoaded = false;
+		var currentIpnsName = getUrlParameter("ipns") || "";
+		var currentIpfsCid = getUrlParameter("cid") || "";
+		var currentShare = null;
 
-		var persistToJournal = function (callback) {
+		var applyIpnsMetadata = function (metadata, result) {
+			if (result.ipnsName) {
+				metadata.ipfs_ipns = result.ipnsName;
+				metadata.ipfs_gateway = ipfsMeshkit.makeShareLink(result.ipnsName);
+			}
+			if (result.key) {
+				metadata.ipfs_ipns_key = result.key;
+			}
+			if (result.cid) {
+				metadata.ipfs_cid = result.cid;
+			}
+			return metadata;
+		};
+
+		var persistToJournal = function (callback, extraMetadata) {
 			var data = saveSpreadsheet();
 			if (data) {
 				datastore.setDataAsText(data);
+			}
+			if (extraMetadata) {
+				datastore.setMetadata(extraMetadata);
 			}
 			datastore.save(function (error) {
 				if (callback) {
@@ -72,15 +97,87 @@ define(["sugar-web/activity/activity", "sugar-web/env"], function (activity, env
 			});
 		};
 
+		var updateCurrentShare = function (result) {
+			if (result.ipnsName) {
+				currentIpnsName = result.ipnsName;
+				ipfsMeshkit.setStoredIpns(result.key, result.ipnsName);
+			}
+			if (result.cid) {
+				currentIpfsCid = result.cid;
+			}
+			currentShare = {
+				ipnsName: currentIpnsName,
+				cid: currentIpfsCid,
+				key: result.key || ipfsMeshkit.getStoredIpnsKey()
+			};
+		};
+
+		ipfsShareUi.setOnPublished(function (result) {
+			updateCurrentShare(result);
+			persistToJournal(function () {}, applyIpnsMetadata({}, result));
+		});
+
+		ipfsShareUi.setOnLoaded(function (result) {
+			updateCurrentShare(result);
+			persistToJournal(function () {}, applyIpnsMetadata({}, result));
+		});
+
 		env.getEnvironment(function (err, environment) {
-			if (environment && environment.objectId) {
+			var loadFromJournal = function () {
+				if (!environment || !environment.objectId) {
+					return;
+				}
 				datastore.loadAsText(function (error, metadata, data) {
 					if (error === null && data != null && data.length > 0 && !journalLoaded) {
 						journalLoaded = true;
 						loadSpreadsheet(data);
+						if (metadata) {
+							if (metadata.ipfs_ipns_key) {
+								ipfsMeshkit.setStoredIpns(metadata.ipfs_ipns_key, metadata.ipfs_ipns || "");
+							}
+							if (metadata.ipfs_ipns && !currentIpnsName) {
+								currentIpnsName = metadata.ipfs_ipns;
+							}
+							if (metadata.ipfs_cid && !currentIpfsCid) {
+								currentIpfsCid = metadata.ipfs_cid;
+							}
+							currentShare = {
+								ipnsName: currentIpnsName,
+								cid: currentIpfsCid,
+								key: metadata.ipfs_ipns_key || ""
+							};
+						}
 					}
 				});
+			};
+
+			var loadFromUrl = function (target, fetchOptions) {
+				ipfsShareUi.loadShareSilently(target, function (text) {
+					journalLoaded = true;
+					loadSpreadsheet(text);
+				}, function (loadErr, result) {
+					if (loadErr) {
+						console.log("SocialCalc IPFS load failed, trying journal.", loadErr);
+						loadFromJournal();
+						return;
+					}
+					if (result) {
+						updateCurrentShare(result);
+					}
+				}, fetchOptions);
+			};
+
+			if (currentIpnsName) {
+				loadFromUrl(currentIpnsName, { hintCid: currentIpfsCid || "" });
+			} else if (currentIpfsCid) {
+				loadFromUrl(currentIpfsCid);
+			} else {
+				loadFromJournal();
 			}
+		});
+
+		document.getElementById("ipfs-share-button").addEventListener("click", function () {
+			ipfsShareUi.show(saveSpreadsheet, loadSpreadsheet, currentShare || currentIpnsName);
 		});
 
 		window.addEventListener("activityStop", function (e) {

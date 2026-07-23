@@ -48,9 +48,17 @@ The Sugarizer desktop application has four possible arguments:
 * `--init` to remove all existing Journal and settings (all will be lost)
 * `--launch <activityid>` to open Sugarizer with a specific activity (e.g. `--launch org.olpcfrance.Abecedarium`). If no user is created/connected, it will be asked to create/connect one first.
 
-If you're a developer you could also launch Sugarizer desktop application using [electron](https://github.com/electron/electron). First, install Node.js and npm on your computer. See [here](https://nodejs.org/) for more information. Then install electron and specific modules for Sugarizer by running:
+If you're a developer you could also launch Sugarizer desktop application using [electron](https://github.com/electron/electron). First, install Node.js and npm on your computer. See [here](https://nodejs.org/) for more information. **Node.js 20 LTS** is recommended; very recent versions (e.g. Node 24) may not have prebuilt binaries for some dev dependencies.
+
+Then install electron and specific modules for Sugarizer by running:
 
 	npm install
+
+If `npm install` fails while building the **`canvas`** package (common on Windows with Node 24, or without Visual Studio C++ build tools), use instead:
+
+	npm install --ignore-scripts
+
+The `canvas` package is only used for unit tests (`npm run test:unit`); skipping its native build does not affect running the app with `npm start` or building with `npm run dist:win`.
 
 Then launch Sugarizer for GNU Linux with:
 
@@ -259,6 +267,10 @@ The [Gruntfile.js](Gruntfile.js) contains tasks settings to build an optimized v
 Then install the specific component for Sugarizer by running:
 
 	npm install --only=dev
+
+If that fails on the `canvas` package, use:
+
+	npm install --only=dev --ignore-scripts
 
 Finally, launch:
 
