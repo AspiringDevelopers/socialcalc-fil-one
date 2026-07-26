@@ -14,7 +14,6 @@ The same application can seamlessly work with:
 * fil.one
 * Lighthouse
 * Filebase
-* 4EVERLAND
 * Akave
 * Any future S3-compatible Filecoin storage provider
 
