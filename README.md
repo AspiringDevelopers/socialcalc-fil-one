@@ -1,5 +1,3 @@
-Here's a comprehensive README suitable for the demo repository.
-
 # SocialCalc + Meshkit + Filecoin
 
 A demonstration of integrating **SocialCalc** on the **Sugarizer** platform with **@ipfs-meshkit/meshkit**, enabling decentralized, content-addressed storage using IPFS and Filecoin-backed object storage.
