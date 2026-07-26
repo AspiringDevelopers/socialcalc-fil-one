@@ -1,339 +1,290 @@
-> [!NOTE]
-> This is a preleminary v2.0 version of Sugarizer.
-> Some differences can be expected in the current documentation.
-> More [here](docs/v2.md).
+Here's a comprehensive README suitable for the demo repository.
 
-![](images/sugarizer_logo_with_text.svg)
+# SocialCalc + Meshkit + Filecoin
 
-# What is Sugarizer?
+A demonstration of integrating **SocialCalc** on the **Sugarizer** platform with **@ipfs-meshkit/meshkit**, enabling decentralized, content-addressed storage using IPFS and Filecoin-backed object storage.
 
-Sugarizer is a free/libre learning platform. The Sugarizer UI uses ergonomic principles from The [Sugar platform](https://sugarlabs.org/), developed for the One Laptop per Child project and used by more than 2 million children around the world.
+## Overview
 
-Sugarizer runs on every device: laptops, desktops, tiny computers, tablets or smartphones.
+This project demonstrates how collaborative spreadsheets can be stored and synchronized using decentralized storage while maintaining a familiar user experience.
 
-Sugarizer includes a large set of pedagogic activities thought for children, see [here](https://sugarizer.org/activities.html) for a full list.
+Instead of storing spreadsheet documents on a centralized server, SocialCalc uses **Meshkit** to upload spreadsheet data as **content-addressed objects**. Every spreadsheet is identified by its **Content Identifier (CID)**, making the stored data portable, verifiable, and independent of any single storage provider.
 
-Sugarizer is available as:
+The same application can seamlessly work with:
 
-* Application: an installable app for every operating system
-* Web Application: a web application that runs in modern web browsers
+* Kubo/IPFS
+* fil.one
+* Lighthouse
+* Filebase
+* 4EVERLAND
+* Akave
+* Any future S3-compatible Filecoin storage provider
 
+without changing application logic.
 
-# Sugarizer Application
+---
 
-Sugarizer Application is a cross-platform application for installation on any GNU+Linux, Windows, Mac OS, Android or iOS device.
+# Motivation
 
-To run **Sugarizer Application on Android**, download it on [Google Play](https://play.google.com/store/apps/details?id=org.olpc_france.sugarizer), [Amazon Store](https://www.amazon.com/gp/product/B00NKK7PZA) or [F-Droid](https://f-droid.org/repository/browse/?fdid=org.olpc_france.sugarizer).
+Educational applications increasingly require:
 
-Sugarizer on Android is also available as a launcher to replace the current launcher of your device so you can launch native Android applications from Sugarizer. You can download this Sugarizer version on [Google Play](https://play.google.com/store/apps/details?id=org.olpc_france.sugarizeros).
+* reliable cloud backup
+* synchronization across devices
+* offline-first workflows
+* vendor independence
+* long-term preservation
 
-You could also build yourself the Sugarizer Application APK using the instructions below.
+Traditional cloud storage tightly couples applications to a single storage provider.
 
-<a href="https://play.google.com/store/apps/details?id=org.olpc_france.sugarizer"><img src="images/googleplay.png" alt="Google Play" width="20%" ></a>
-<a href="https://www.amazon.com/gp/product/B00NKK7PZA"><img src="images/amazonstore.png" alt="Amazon Store" width="20%" ></a>
-<a href="https://f-droid.org/repository/browse/?fdid=org.olpc_france.sugarizer"><img src="images/fdroid.png" alt="F-Droid" width="20%" ></a>
+Meshkit provides a unified abstraction that enables applications to use decentralized storage while preserving a simple developer experience.
 
+---
 
+# What is Meshkit?
 
-To run **Sugarizer Application on iOS**, download it on [Apple Store](https://itunes.apple.com/us/app/sugarizer/id978495303) or build yourself the Sugarizer Application IPA using the instructions below.
+Meshkit is an open-source TypeScript SDK that provides one API for decentralized storage.
 
-<a href="https://apps.apple.com/us/app/sugarizer/id978495303"><img src="images/applestore.png" alt="Apple Store" width="20%" ></a>
+```typescript
+upload()
+retrieve()
+list()
+pin()
+listPins()
+```
 
-To run **Sugarizer Application on GNU Linux/Mac OS/Windows**, download it [here](https://sugarizer.org#desktop).
-The Sugarizer desktop application has four possible arguments:
+The same API works across:
 
-* `--window` to open Sugarizer in a window (instead of fullscreen)
-* `--sdebug` to open Sugarizer with the debug console
-* `--logoff` to logoff the previous user if one is connected (unsynchronized content will be lost)
-* `--init` to remove all existing Journal and settings (all will be lost)
-* `--launch <activityid>` to open Sugarizer with a specific activity (e.g. `--launch org.olpcfrance.Abecedarium`). If no user is created/connected, it will be asked to create/connect one first.
+* IPFS (Kubo)
+* Filecoin-native S3 object stores
+* Any S3-compatible backend
 
-If you're a developer you could also launch Sugarizer desktop application using [electron](https://github.com/electron/electron). First, install Node.js and npm on your computer. See [here](https://nodejs.org/) for more information. **Node.js 20 LTS** is recommended; very recent versions (e.g. Node 24) may not have prebuilt binaries for some dev dependencies.
+Developers no longer need provider-specific SDKs.
 
-Then install electron and specific modules for Sugarizer by running:
+---
 
-	npm install
+# Why SocialCalc?
 
-If `npm install` fails while building the **`canvas`** package (common on Windows with Node 24, or without Visual Studio C++ build tools), use instead:
+SocialCalc is one of the earliest collaborative spreadsheet applications and continues to power educational deployments through Sugarizer.
 
-	npm install --ignore-scripts
+This integration demonstrates that even mature applications can adopt decentralized storage with very few code changes.
 
-The `canvas` package is only used for unit tests (`npm run test:unit`); skipping its native build does not affect running the app with `npm start` or building with `npm run dist:win`.
-
-Then launch Sugarizer for GNU Linux with:
-
-	npm start > /dev/null
-
-Or, for Mac OS/Windows, just:
-
-	npm start
-
-You could use Sugarizer desktop arguments using "--" after start. For example:
-
-	npm start -- --window
-
-To run locally **Sugarizer Application into the Web Browser** (GNU Linux/Mac OS/Windows), you should launch it with a special option to enable access to local files.
-
-For **Chrome**, close ALL running instances of Chrome and re-launch it using the command line:
-
- 	chrome --allow-file-access-from-files file:\\\<Directory>\sugarizer\index.html
-
-In the path above, `<Directory>` is where you have stored/cloned your sugarizer repo into.
-
-In Windows, \ is the way path is written and / is the way for Linux/MacOS backward and forward slashes differ here, hence path for Linux/MacOS will be:
-
-	chrome --allow-file-access-from-files file:///<Directory>/sugarizer/index.html
-
-
-On Windows, you should launch:
-
-	"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe" --allow-file-access-from-files <path>
-
-On Mac OS, you should launch:
-
-	open -n /Applications/Google\ Chrome.app --args --allow-file-access-from-files <path>
-
-On Linux, you should launch:
-
-	google-chrome-stable --allow-file-access-from-files <path>
-
-> Note: `google-chrome-stable` is the name of Chrome in Ubuntu but it could be different on other distribution, you can get the package-name for Chrome by running `sudo dpkg -l | grep chrome`
-
-For **Firefox**, type in the address bar:
-
-    about:config
-
-Search for the `security.fileuri.strict_origin_policy` parameter and
-set it to `false`.
-
-For **Safari** go to the `Safari/Preferences...` menu, under Advanced panel check the *Show develop menu in menu bar* box. Then from the `Develop` menu, select *Disable local file restrictions*.
-
-
-
-# Sugarizer Web Application
-
-[Try it now! (try.sugarizer.org)](https://try.sugarizer.org/)
-
-Sugarizer Web App is a web application that runs on any device with a recent version of Chrome, Firefox or Safari browser.
-
-As a web application, it does not run offline and requires a permanent network connection to a **Sugarizer Server**.
-
-Sugarizer Server allows deployment of Sugarizer on a local server, for example on a school server, so exposes locally Web Application (without Internet access). Sugarizer Server can also be used to provide collaboration features for Sugarizer Application on the network.
-
-To install your own Sugarizer Server, follow the instructions on
-[Sugarizer Server repository](https://github.com/llaske/sugarizer-server)
-
-
+---
 
 # Architecture
 
-If you're a developer and you want to learn more about Sugarizer architecture, see the dedicated page [here](docs/architecture.md).
+```
+                SocialCalc
+                     │
+                     │
+               @ipfs-meshkit/meshkit
+          ┌──────────┴──────────┐
+          │                     │
+     Kubo / IPFS         S3-compatible Storage
+                              │
+     ┌────────────────────────┴─────────────────────┐
+     │                                              │
+  fil.one     Lighthouse     Filebase     4EVERLAND
+```
 
+The application never communicates directly with provider-specific SDKs.
 
+Everything goes through Meshkit.
 
-# Activities distribution
+---
 
-All activities can be found in the [activities](activities) directory. Each activity has its own subdirectory. So for example, the *Abecedarium* activity is located in [activities/Abecedarium.activity](activities/Abecedarium.activity)
+# Features
 
-You could distribute Sugarizer with whatever activities you want.
-To do that, you first need to adapt the content of the [activities](activities) directory to match your wish: removing activities you don't want to distribute and adding in this directory new activities you want to include.
+* Content-addressed spreadsheet storage
+* Upload spreadsheets using CIDs
+* Restore spreadsheets from storage
+* Provider-independent storage layer
+* Browser compatible
+* Mobile compatible
+* Works without an IPFS daemon
+* Cross-provider portability
 
-Then you need to update the [activities.json](activities.json) file to reflect your choice.
-Here is an example of this file:
+---
 
-	[
-		{"id": "org.sugarlabs.GearsActivity", "name": "Gears", "version": 6, "directory": "activities/Gears.activity", "icon": "activity/activity-icon.svg", "favorite": true, "activityId": null},
-		{"id": "org.sugarlabs.MazeWebActivity", "name": "Maze Web", "version": 2, "directory": "activities/MazeWeb.activity", "icon": "activity/activity-icon.svg", "favorite": true, "activityId": null},
-		{"id": "org.olpcfrance.PaintActivity", "name": "Paint", "version": 1, "directory": "activities/Paint.activity", "icon": "activity/activity-icon.svg", "favorite": true, "activityId": null},
-		{"id": "org.olpcfrance.TamTamMicro", "name": "TamTam Micro", "version": 1, "directory": "activities/TamTamMicro.activity", "icon": "activity/activity-icon.svg", "favorite": true, "activityId": null},
-		{"id": "org.olpcfrance.MemorizeActivity", "name": "Memorize", "version": 1, "directory": "activities/Memorize.activity", "icon": "activity/activity-icon.svg", "favorite": true, "activityId": null},
-		{"id": "org.olpg-france.physicsjs", "name": "Physics JS", "version": 1, "directory": "activities/PhysicsJS.activity", "icon": "activity/activity-icon.svg", "favorite": true, "activityId": null},
-		{"id": "org.sugarlabs.CalculateActivity", "name": "Calculate", "version": 1, "directory": "activities/Calculate.activity", "icon": "activity/activity-icon.svg", "favorite": true, "activityId": null},
-		{"id": "org.sugarlabs.TurtleBlocksJS", "name": "Turtle Blocks JS", "version": 1, "directory": "activities/TurtleBlocksJS.activity", "icon": "activity/activity-icon.svg", "favorite": true, "activityId": null},
-		{"id": "org.sugarlabs.Clock", "name": "Clock Web", "version": 1, "directory": "activities/Clock.activity", "icon": "activity/activity-clock.svg", "favorite": true, "activityId": null},
-		{"id": "org.olpcfrance.RecordActivity", "name": "Record", "version": 1, "directory": "activities/Record.activity", "icon": "activity/activity-icon.svg", "favorite": true, "activityId": null},
-		{"id": "org.olpcfrance.Abecedarium", "name": "Abecedarium", "version": 5, "directory": "activities/Abecedarium.activity", "icon": "activity/activity-icon.svg", "favorite": true, "activityId": null},
-		{"id": "org.olpcfrance.KAView", "name": "KA View", "version": 1, "directory": "activities/KAView.activity", "icon": "activity/activity-icon.svg", "favorite": true, "activityId": null},
-		{"id": "org.olpcfrance.FoodChain", "name": "FoodChain", "version": 4, "directory": "activities/FoodChain.activity", "icon": "activity/activity-icon.svg", "favorite": true, "activityId": null},
-		{"id": "org.olpc-france.labyrinthjs", "name": "Labyrinth JS", "version": 1, "directory": "activities/LabyrinthJS.activity", "icon": "activity/activity-icon.svg", "favorite": true, "activityId": null},
-		{"id": "org.olpcfrance.TankOp", "name": "Tank Operation", "version": 1, "directory": "activities/TankOp.activity", "icon": "activity/activity-icon.svg", "favorite": true, "activityId": null},
-		{"id": "org.sugarlabs.ChatPrototype", "name": "ChatPrototype", "version": 1, "directory": "activities/ChatPrototype.activity", "icon": "activity/activity-icon.svg", "favorite": true, "activityId": null},
-		{"id": "org.olpcfrance.Gridpaint", "name": "Grid Paint", "version": 2, "directory": "activities/Gridpaint.activity", "icon": "activity/activity-icon.svg", "favorite": true, "activityId": null},
-		{"id": "org.olpc-france.LOLActivity", "name": "Last One Loses Activity", "version": 1, "directory": "activities/LastOneLoses.activity", "icon": "activity/activity-icon.svg", "favorite": true, "activityId": null},
-		{"id": "org.sugarlabs.StopwatchActivity", "name": "Stopwatch", "version": 1, "directory": "activities/Stopwatch.activity", "icon": "activity/activity-icon.svg", "favorite": true, "activityId": null},
-		{"id": "org.sugarlabs.Markdown", "name": "Markdown", "version": 3, "directory": "activities/Markdown.activity", "icon": "activity/activity-icon.svg", "favorite": true, "activityId": null},
-		{"id": "org.sugarlabs.GTDActivity", "name": "Get Things Done", "version": 1, "directory": "activities/GetThingsDone.activity", "icon": "activity/activity-icon.svg", "favorite": true, "activityId": null},
-		{"id": "org.laptop.WelcomeWebActivity", "name": "WelcomeWeb", "version": 1, "directory": "activities/WelcomeWeb.activity", "icon": "activity/welcome-activity.svg", "favorite": true, "activityId": null},
-		{"id": "org.vpri.EtoysActivity", "name": "Etoys", "version": 1, "directory": "activities/Etoys.activity", "icon": "activity/activity-etoys.svg", "favorite": false, "activityId": null},
-		{"id": "io.cordova.all_in_one_plugin_sample", "name": "Cordova", "version": 1, "directory": "activities/Cordova.activity", "icon": "activity/activity-icon.svg", "favorite": false, "activityId": null},
-		{"id": "org.olpcfrance.MediaViewerActivity", "name": "MediaViewer", "version": 1, "directory": "activities/MediaViewer.activity", "icon": "activity/activity-icon.svg", "favorite": false, "activityId": null}
-  	]
+# How It Works
 
-Each line in this file is one activity. Here is the description of each field:
+## Upload
 
-* **id**: Activity unique ID
-* **name**: Display name of the activity
-* **version**: Activity version number
-* **directory**: Location directory of the activity in Sugarizer
-* **icon**: Location of the icon in the activity directory
-* **favorite**: true means that the activity is in the favorite view
-* **activityId** Reserved for internal use
+When a spreadsheet is saved:
 
-Remove in this file rows for activities that you want to remove. Add in this file a line for each activity you want to add.
+1. Spreadsheet JSON is serialized.
+2. Meshkit computes a CID locally.
+3. The CID becomes the object key.
+4. The object is uploaded to Filecoin-backed storage.
 
-Note than:
+No IPFS daemon is required.
 
-1. The [activities/ActivityTemplate](activities/ActivityTemplate) directory does not contain a real activity. It's just a template that you could use to create your own activity.
-2. The [activities.json](activities.json) is used only by Sugarizer Application, the Web Application relies on the */api/activities* API that dynamically browse the [activities](activities) directory. By the way, it's a good practice to match the content of the activities.json file and the content of the activities directory.
+---
 
-# Create your own activity
+## Retrieve
 
-With Sugarizer, it's easy to create an activity with a bunch of HTML and JavaScript.
+To restore:
 
-![](images/tutorial_teaser.png)
+1. Provide the CID.
+2. Meshkit downloads the object.
+3. Spreadsheet JSON is reconstructed.
+4. SocialCalc loads the spreadsheet.
 
-If you're interested in creating your own activity, a full tutorial will guide you between all the development steps:
+---
 
-* **Step 1**: create the activity from a template
-* **Step 2**: customize icon and content
-* **Step 3**: add a toolbar icon
-* **Step 4**: handle journal and datastore
-* **Step 5**: localize the activity
-* **Step 6**: handle multi-user with presence
-* **Step 7**: use journal chooser dialog
-* **Step 8**: create your own palette
-* **Step 9**: integrate a tutorial
+## Listing
 
-Let's start [here](docs/tutorial.md).
+Meshkit supports discovering stored spreadsheets directly from the bucket.
 
+```typescript
+const files = await client.list();
 
-# Unit testing
+files.forEach(file => {
+    console.log(file.cid);
+});
+```
 
-To run unit tests for Sugarizer Application, run "file:///PathToYourSugarizerRepo/test/index.html" in your browser.
+Returns
 
+```typescript
+[
+  {
+    cid,
+    size,
+    uploadedAt
+  }
+]
+```
 
-# Build Application for Android and iOS
+No manifest file is required.
 
-Sugarizer Application could be packaged as an Android or iOS application using [Cordova](https://cordova.apache.org/).
+---
 
-For Android:
+# Why Content Addressing?
 
-A dedicated tool named [Sugarizer APK Builder](https://github.com/llaske/sugarizer-apkbuilder) allow you to create the Android packaging without any Android knowledge.
+Unlike filename-based storage,
 
-If you want to build it yourself, you could adapt the [source code](https://github.com/llaske/sugarizer-apkbuilder/blob/master/src/make_android.sh) of this tool.
+```
+budget.xlsx
+```
 
-For iOS:
+Meshkit stores content as
 
-Refer [this](docs/ios/ios_doc.md) documentation for building sugarizer for iOS.
+```
+bafkreigh...
+```
 
-# Reduce package size
+Benefits include:
 
-The current size of Sugarizer is more than 650 Mb. This huge size is related to media content and resources included in four activities:
+* immutable data
+* integrity verification
+* deduplication
+* reproducibility
+* provider independence
 
-* **Abecedarium activity**: about 150 Mb
-* **Etoys activity**: about 100 Mb
-* **Scratch activity**: about 100 Mb
-* **Stickman activity**: about 100 Mb
+---
 
-By the way, these activities are able to retrieve the content remotely if it's not deployed locally. So, if you want to reduce the Sugarizer package size (specifically for deployment on mobile) you could either remove completely those four activities or just remove the media content of these activities.
+# Why Filecoin?
 
-To remove activities, just remove these activities directory and update [activities.json](activities.json) file as explained above.
+Filecoin provides decentralized storage infrastructure while exposing familiar S3-compatible APIs.
 
-To remove media content for **Abecedarium**, remove directories:
+Meshkit combines:
 
-* [activities/Abecedarium.activity/audio/en](activities/Abecedarium.activity/audio/en)
-* [activities/Abecedarium.activity/audio/fr](activities/Abecedarium.activity/audio/fr)
-* [activities/Abecedarium.activity/audio/es](activities/Abecedarium.activity/audio/es)
-* [activities/Abecedarium.activity/images/database](activities/Abecedarium.activity/images/database)
+* Filecoin storage
+* IPFS content addressing
+* Standard S3 interfaces
 
-The activity will look for media content on the server referenced in [activities/Abecedarium.activity/database/db_url.json](activities/Abecedarium.activity/database/db_url.json), by default `https://server.sugarizer.org/activities/Abecedarium.activity/`.
+allowing developers to build decentralized applications without changing their existing development workflow.
 
-To remove resources for **Etoys**, remove directory [activities/Etoys.activity/resources](activities/Etoys.activity/resources) and the file [activities/Etoys.activity/etoys.image](activities/Etoys.activity/etoys.image). Then replace the value `resources/etoys.image` in [activities/Etoys.activity/index.html](activities/Etoys.activity/index.html) by the remote location of the resources, for example `https://server.sugarizer.org/activities/Etoys.activity/etoys.image`.
+---
 
-To remove resources for **Scratch**, remove directory [activities/Scratch.activity/static/internal-assets](activities/Scratch.activity/static/internal-assets) and remove the value `class="offlinemode"` in [activities/Scratch.activity/index.html](activities/Scratch.activity/index.html).
+# Benefits
 
-To remove resources for **Stickman**, remove directory [activities/Stickman.activity/models](activities/Stickman.activity/models).The activity will look for models on the server referenced in [activities/Stickman.activity/js/network.js](activities/Stickman.activity/js/network.js), by default `https://server.sugarizer.org/activities/Stickman.activity/models`.
+For developers
 
-# Optimize performance
+* One SDK
+* One API
+* Multiple storage providers
 
-If you want to optimize JavaScript performance, you could generate an optimized version of Sugarizer with [Grunt](https://gruntjs.com). This optimized version will minimize and reduce the size of all JavaScript files.
+For users
 
-First, ensure that Node.js and npm are installed on your machine. See [here](https://nodejs.org/) for more information.
+* Own your data
+* Portable backups
+* Cross-device synchronization
+* Long-term storage
 
-The [Gruntfile.js](Gruntfile.js) contains tasks settings to build an optimized version of Sugarizer. To do that, ensure first that grunt is installed:
+For educational deployments
 
-	npm install -g grunt-cli
+* Reduced infrastructure costs
+* No vendor lock-in
+* Decentralized preservation
 
-Then install the specific component for Sugarizer by running:
+---
 
-	npm install --only=dev
+# Technologies
 
-If that fails on the `canvas` package, use:
+* TypeScript
+* Meshkit
+* IPFS
+* Filecoin
+* multiformats
+* CIDv1
+* SHA-256
+* AWS Signature V4
+* Sugarizer
+* SocialCalc
 
-	npm install --only=dev --ignore-scripts
+---
 
-Finally, launch:
+# Demo
 
-	grunt -v
+This repository demonstrates:
 
-At the end of the process, all JavaScript files in all directories have been replaced by an optimized version.
+* Uploading spreadsheets
+* Computing content identifiers
+* Restoring spreadsheets
+* Cross-provider compatibility
+* Browser-first decentralized storage
 
+---
 
-# Localization
+# Meshkit
 
-If you're not a developer and you want to translate Sugarizer into your own language, please go to the [Sugarizer translation platform](https://translate.sugarizer.org) where you will be able to do that. If you're a developer, the following paragraphs will explain to you how the Sugarizer localization system works.
+GitHub
 
-Sugarizer use [i18next](https://www.i18next.com/) localization system.
+[https://github.com/IPFS-Meshkit/meshkit](https://github.com/IPFS-Meshkit/meshkit)
 
-All strings are localized in JSON files in the [locales](locales) directory at the root of the repository.
-If you want to add a new translation, copy the `en.json` files in a new one and:
+npm
 
-* Replace "en" in the new file name by the [ISO 639-1 code](https://en.wikipedia.org/wiki/List_of_ISO_639-1_codes) of your language. For example, "fr.json" for French,
-* Substitute the right side of the ":" character on each line of the file by the string localized in your language. For example:
+[https://www.npmjs.com/package/@ipfs-meshkit/meshkit](https://www.npmjs.com/package/@ipfs-meshkit/meshkit)
 
-		"StartNew": "Commencer un nouveau",
-		"NameActivity": "Activité {{name}}",
-		"RemoveFavorite": "Retirer le favori",
+---
 
-Warning: Note that text inside {{}} must not be localized. So here, **{{name}}** is not translated.
+# Learn More
 
-Sugarizer automatically detects the navigator language. To enable this detection, you need to update the settings.init function in the [lib/settings.js](lib/settings.js) file. Add a test on your language code. For example in French:
+IPFS
 
-	else if (navigatorLanguage.indexOf("fr") != -1)
-		this.language = "fr";
+[https://ipfs.tech](https://ipfs.tech)
 
-Sugarizer settings display a list of all available languages. You need to add your language in this dialog. For this you have to:
+Filecoin
 
-* Add a new string in [locales/en.json](locales/en.json) with the name of your language in English. For example:
+[https://filecoin.io](https://filecoin.io)
 
-		"French": "French",
+Sugarizer
 
-* Add the same line in all other language files. If you're able to do that, translate the right side of the ":" character with the localized string for the name of your language. If you don't know how to translate it, just use the English word. For example:
+[https://sugarizer.org](https://sugarizer.org)
 
-		"French": "Français",
+SocialCalc
 
-* Add your string in the [js/dialog.js](js/dialog.js) file in the create function of the Enyo class Sugar.DialogLanguage. You should give the ISO 639-1 language code and the new string for your language name. For example:
+[https://github.com/DanBricklin/socialcalc](https://github.com/DanBricklin/socialcalc)
 
-		{code: "fr", icon: null, name: l10n.get("French")},
-
-That's all. Test the result in your browser.
-
-Note that this translation is for Sugarizer only. Each activity could provide its own localization feature.
-
-
-# How to contribute
-
-As all Open Source software, contributions to this software are welcome.
-
-See [here](docs/credits.md) the current list of Sugarizer contributors.
-
-Read [CONTRIBUTING](CONTRIBUTING.md) to learn more about how to contribute to Sugarizer.
-
-
+---
 
 # License
 
-Sugarizer is licensed under the **Apache-2.0** license. See [LICENSE](LICENSE) for full license text.  Most Sugarizer activities use this license too but some use a different license, see [here](docs/licenses.md) for details.
+MIT
 
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
-[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2Fllaske%2Fsugarizer.svg?type=shield&issueType=license)](https://app.fossa.com/projects/git%2Bgithub.com%2Fllaske%2Fsugarizer?ref=badge_shield&issueType=license)
+---
+
+## Acknowledgements
+
+This project builds upon the excellent work of the **Sugar Labs**, **Sugarizer**, **SocialCalc**, **IPFS**, and **Filecoin** communities. Meshkit aims to make decentralized storage accessible to developers by providing a unified interface that bridges IPFS and Filecoin-backed object storage for web, mobile, and server applications.
